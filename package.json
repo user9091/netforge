@@ -1,0 +1,15 @@
+{
+  "dependencies": {
+    "@fontsource-variable/jetbrains-mono": "^5.3.1",
+    "esbuild": "^0.28.2",
+    "lucide-react": "^1.90.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "scripts": {
+    "build": "sh build.sh",
+    "test": "node network.test.mjs"
+  },
+  "name": "netforge",
+  "private": true
+}
