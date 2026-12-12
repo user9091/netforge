@@ -56,3 +56,44 @@ test('RTSP permit covers only the viewer control connection',()=>{
  camera.nodes[0].services=[0]
  assert.match(run(camera,4,1,5).msg,/disabled/)
 })
+
+import {subnet,usable,validRoute,routingTable} from './network.mjs'
+test('Subnet math validates host boundaries and route alignment',()=>{
+  const valid=(ip,bits)=>usable({ip,bits})
+  assert.equal(subnet({ip:'172.25.255.254',bits:21}),'172.25.248.0/21')
+  assert.ok(valid('192.168.0.2',30))
+  for(const ip of ['192.168.0.0','192.168.0.3','192.168.0.256','abc','127.0.0.1'])assert.ok(!valid(ip,30))
+  for(const prefix of [0,31,32,33])assert.ok(!valid('10.0.0.1',prefix))
+  for(const route of ['0.0.0.0/0','10.7.30.0/27','10.7.30.1/32'])assert.ok(validRoute(route))
+  for(const route of ['10.7.30.1/27','10.7.30.0/40','10.7.30.0/','foo/20'])assert.ok(!validRoute(route))
+})
+test('OSPF computes least cost, fails over, and withdraws an isolated prefix',()=>{
+  const g=sample('ospf'), flow=()=>run(g,1,6,1)
+  assert.deepEqual(flow().path,[1,2,3,4,5,6])
+  g.links[2].cost=30
+  assert.deepEqual(flow().path,[1,2,3,7,4,5,6])
+  g.links[2].up=false
+  assert.deepEqual(flow().reverse,[6,5,4,7,3,2,1])
+  assert.equal(routingTable(g.nodes[2],g.nodes,g.links).find(r=>r.type==='OSPF').distance,20)
+  g.nodes[6].ospf=false
+  assert.match(flow().msg,/No route/)
+})
+test('Return routes and per-hop headers are independently checked',()=>{
+  const g=sample('static'), flow=()=>run(g,1,6,1)
+  const {packets}=flow()
+  assert.deepEqual(packets.map(p=>p.ttl),[64,64,63,62,62,64,64,63,62,62])
+  assert.equal(packets[0].ip,'10.7.20.11 → 10.7.30.12')
+  assert.equal(packets[9].ip,'10.7.30.12 → 10.7.20.11')
+  assert.equal(packets[3].frame,'802.1Q • VLAN 30')
+  g.nodes[3].routes=[]
+  assert.match(flow().msg,/Return path.*No route/)
+})
+test('Longest prefix takes precedence and a misconfigured static loop is reported',()=>{
+  const g=sample('ospf'), flow=()=>run(g,1,6,1)
+  g.nodes[2].routes=[{cidr:'0.0.0.0/0',via:7}]
+  assert.equal(flow().path[3],4)
+  g.nodes[2].routes.push({cidr:'10.7.30.12/32',via:7})
+  assert.equal(flow().path[3],7)
+  g.nodes[6].routes=[{cidr:'10.7.30.12/32',via:3}]
+  assert.match(flow().msg,/Routing loop/)
+})

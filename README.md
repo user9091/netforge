@@ -1,10 +1,26 @@
 # Netforge
 
-Learn industrial networking through 30 interactive lessons and a browser-based factory simulator. The course includes Ethernet, the OSI model, subnetting, VLANs, routing, firewall policies, SCADA, MES and PLC integration.
+Learn industrial networking through 170 interactive lessons across 40 modules and a browser-based factory simulator. The course includes Ethernet, the OSI model, subnetting, VLANs, routing, firewall policies, SCADA, MES and PLC integration.
 
-## Lesson format
+## Course
 
-Each lesson includes a worked example, an evidence table, a troubleshooting question with feedback for every choice, and a follow-up problem with a solution. The extra practice is optional. The existing lab and quiz still determine completion.
+| Level | Lessons | Topics |
+| --- | ---: | --- |
+| [Networking basics](https://netforgelab.vercel.app/#how-networks-work) | 40 | OSI, TCP/IP, binary, subnetting, IPv6, IOS, name resolution and bridging |
+| [Switching and wireless](https://netforgelab.vercel.app/#campus-layers) | 40 | VLANs, STP, LACP, inter-VLAN and static routing, DHCP, Wi-Fi and access control |
+| [Enterprise networks](https://netforgelab.vercel.app/#link-state-routing) | 40 | OSPF, forwarding, ACLs, NAT, WANs, monitoring, automation, security and design |
+| [Industrial networking](https://netforgelab.vercel.app/#plc-hmi-scada) | 50 | Physical media, industrial protocols, timing, resilience, segmentation, MES data and acceptance testing |
+
+Use Learning path in the course menu to change levels. Pass a lesson's lab and quiz to record completion. Review tests draw ten questions from the chosen level and link answers to lessons for further study. Each level saves its best score separately. Exercises include guided configuration, matching records to concepts, numerical field tasks, case reviews, simulations and a capstone.
+
+This independent course gives practice with networking concepts. It does not confer a Cisco credential, reproduce a vendor syllabus or qualify someone to commission a plant.
+
+## Simulator walkthrough
+
+1. In [Simulator](https://netforgelab.vercel.app/#simulator), choose **Load design → OSPF failover**. Run **Test flow**. Scrub the packet inspector and compare the IP, TTL, MAC and VLAN fields of both directions.
+2. Choose R1, disable the R2 transit link and repeat. Look for R3 and an additional TTL decrement. Re-enable the direct path and raise its cost to 30. The two links of cost 10 still win.
+3. Select the access switch and open **Switch console**. Try `show interfaces status` or `?`. This guided IOS-style subset affects only the local simulated links. Use Undo to recover from edits.
+4. Choose **Protocol player** and step through ARP, DHCP, IPv6 ND, TCP, DNS, OSPF, OPC UA, MQTT or RTSP. These illustrative exchanges run independently of the network builder.
 
 ## Bridging, rings and video
 
@@ -28,7 +44,9 @@ Open http://localhost:3000/ for the course or http://localhost:3000/#simulator t
 
 ## Structure
 
-- app.jsx, course.js, Labs.jsx and Advanced.jsx contain the course and exercises.
+- app.jsx, course.js, Labs.jsx and Advanced.jsx contain the main interface and original exercises.
+- catalog.js maps legacy lesson IDs and curriculum.json units into the four levels. Program.jsx implements case studies, field tasks, the course directory and review tests.
+- Equipment.jsx implements the switch console, routes and packet inspector. Protocols.jsx provides animated exchanges.
 - Lesson.jsx renders readings.json in the same stable ID order as course.js. Each troubleshooting question stores its correct answer first. The interface rotates the choices.
 - Art.jsx and Factory.jsx render the devices and factory workspace.
 - network.mjs and ring.mjs implement the simulated flows. Run npm test for routing and fault checks.
@@ -38,4 +56,4 @@ Open http://localhost:3000/ for the course or http://localhost:3000/#simulator t
 
 Vercel builds from the repository root and serves dist. No API keys or external systems are needed. Progress, bookmarks and saved designs stay in local storage on the current browser and origin.
 
-The simulator models /24 networks with a single router or firewall. It does not send traffic or control industrial equipment. Use isolated training hardware for supervised commissioning practice.
+The builder supports IPv4 LANs with /1 through /30 host prefixes, multiple routers, static routes, stateful permits and a simplified single-area OSPF calculation. It models the converged path, using shared link settings, illustrative device MAC labels and transit costs. IPv6 is covered in lessons and protocol playback. The builder has no IPv6 forwarding engine. It does not send traffic or control industrial equipment. Use isolated training hardware for supervised commissioning practice.

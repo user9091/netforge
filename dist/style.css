@@ -253,3 +253,58 @@ pre{overflow:auto;white-space:pre-wrap;font-size:.9rem;overflow-wrap:anywhere}.c
 .lessonTable tbody th{color:var(--accent)}
 .lessonTable td:before{display:block;content:attr(data-label);color:var(--sub);font-size:.77rem;margin-top:5px}
 .chapterLinks{gap:6px 14px}.readingEnd{gap:6px}.readingEnd .retry{font-size:.8rem}}
+.routeRow,.shellBox,.packetDetails{margin-top:10px;padding:12px;border:1px solid var(--line);border-radius:10px;color:var(--text);background:var(--bg)}
+.shellBox summary,.packetDetails>div:first-child{display:flex;align-items:center;gap:10px;cursor:pointer}
+.shellBox summary{font-weight:650}
+.shellBox .console{margin-top:10px;padding:10px;font-size:.8rem}
+.shellBox pre{max-height:230px}
+.shellBox form{flex-wrap:wrap}
+.shellBox form input{color:white;width:100%;min-width:90px;background:#272c37}
+.shellBox form span{width:100%}
+.packetDetails>div:first-child{justify-content:space-between}
+.packetDetails input{accent-color:var(--orange);padding:0}
+.packetHeader{display:grid;gap:6px;background:var(--panel);padding:12px;border-radius:8px;animation:arrive .25s;overflow-wrap:anywhere}
+
+/* Learning paths and workshops */
+.levelMenu{margin:0 10px 21px}.levelMenu label{font-size:.78rem;text-transform:uppercase;letter-spacing:.075em;color:var(--sub)}
+.levelMenu select{color:var(--text);font-size:.89rem;font-weight:650;background-color:var(--bg);letter-spacing:-.045em;margin:8px 0 7px;line-height:1.45;padding:10px 28px 10px 10px;background-position:right 8px center}
+.levelReview{font-size:.86rem;display:flex;width:100%;justify-content:flex-start;margin-top:12px;color:var(--accent)}
+.levelReview span{margin-left:auto}
+.pro{margin-bottom:19px;padding-bottom:18px}
+.module>button{text-align:left;line-height:1.35;height:auto;min-height:43px;padding-block:8px}
+.caseWalk,.widget,.labRecord,.reviewItem{display:block;padding:20px;border:1px solid var(--line);border-radius:13px;margin:17px 0;background:var(--panel);overflow-wrap:anywhere}
+.walkHead,.walkSteps,.reviews,.octet{display:flex;gap:8px;align-items:center;justify-content:space-between}
+.walkHead .soft{margin:0}
+.walkSteps{margin:16px 0;background:linear-gradient(var(--line),var(--line)) center/94% 2px no-repeat}
+.walkSteps button{width:36px;height:36px;background:var(--bg);border:1px solid var(--line);border-radius:50%}
+.walkSteps button[aria-pressed=true],.octet button[aria-pressed=true]{background:var(--pale);border-color:var(--orange);color:var(--accent)}
+.walkBody{animation:arrive .28s}
+.walkBody code{font:inherit;display:block;padding:13px 16px;background:#222731;color:#aeefc6;border-radius:8px;margin:10px 0;white-space:pre-wrap}
+.walkBody p,.widget p{margin-bottom:0}
+.highlight{background:var(--pale)}
+.labRecord select,.labRecord input{background-color:var(--bg)}
+.labRecord small{margin-top:8px}
+.reviews{flex-wrap:wrap;justify-content:flex-start;margin:18px 0}
+.reviews .soft{margin:0}
+.widget label{display:block;margin:12px 0}
+.widget input{padding:0;accent-color:var(--orange)}
+.octet{margin:12px 0}
+.octet button{flex:1;flex-direction:column;padding:8px 0;border:1px solid var(--line);border-radius:7px}
+.reviewItem .option{background:var(--bg)}
+@media(max-width:600px){.meta b{letter-spacing:0}.meta{gap:4px}.module>button{font-size:.88rem}.labRecord,.caseWalk,.widget,.reviewItem{padding:14px}.octet{gap:3px}.octet small{font-size:.73rem}.walkHead{font-size:.86rem}.walkHead button{padding:7px 10px}.walkSteps button{width:32px;height:32px}.levelMenu select{font-size:.84rem}}
+.protocol{max-width:820px;margin:24px auto;padding:clamp(14px,3vw,26px);background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow-wrap:anywhere}
+.protocol select{padding:8px;color:var(--text);background:var(--bg);border-radius:8px;border:1px solid var(--line)}
+.exchange{display:flex;align-items:center;text-align:center;padding:24px 0;background:radial-gradient(var(--dot) .8px,transparent 1px) 0 0/14px 14px;font-size:.9rem}
+.exchange>div:not(.wire){width:29%;display:grid;justify-items:center}
+.exchange svg{width:100%;max-width:116px;height:auto}
+.wire{flex:1;height:2px;border-top:2px dashed var(--sub);position:relative}
+.wire i{position:absolute;top:-8px;width:20px;height:14px;border:2px solid var(--bg);background:var(--orange);box-shadow:0 0 0 1px var(--accent);border-radius:4px;animation:transmit 1.45s ease-in-out both}
+@keyframes transmit{from{left:0}to{left:calc(100% - 20px)}}
+.protocol .message{padding:14px;border-left:3px solid var(--orange);background:var(--bg);margin-bottom:20px}
+.protocol .message b{display:block;margin:8px 0}
+.protocol .message p{margin:0}
+.protocol>small{display:block;text-align:center;margin-top:14px}
+.protocol button:disabled{opacity:.4}
+@media(prefers-reduced-motion:reduce){.wire i{animation-duration:0s}}
+@media(max-width:520px){.exchange,.protocol .walkHead{font-size:.8rem}.exchange>div:not(.wire){width:34%}.protocol select{max-width:50%}}
+.lead,.reading,.diagnosticChoice,.option,.entry,.labRecord,.reviewItem,.walkBody code,.labRecord select,.feedback{overflow-wrap:anywhere}.lead,.reading,.diagnosticChoice,.labRecord select,.entry span{min-width:0}.labRecord select{max-width:100%}

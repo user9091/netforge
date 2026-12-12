@@ -1119,7 +1119,7 @@
       ]
     ],
     "prompt": "How much room remains in the control /27 after the gateway, PLC and HMI are allocated?",
-    "solution": "There are 32 total addresses, 30 conventional usable hosts and 27 remaining after those three assignments. Subtract any management, redundancy and maintenance reservations before advertising spare capacity. The separate factory builder uses /24 networks, so retain the /27 calculations on this worksheet."
+    "solution": "There are 32 total addresses, 30 conventional usable hosts and 27 remaining after those three assignments. Subtract any management, redundancy and maintenance reservations before advertising spare capacity. Try the two-router preset in the factory builder to inspect a /27 on each LAN."
   },
   {
     "title": "Convert the Line 7 design into acceptance tests",

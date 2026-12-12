@@ -1,3 +1,5 @@
+import {ProtocolPlayer} from './Protocols'
+import {Prefix,Routes,SwitchShell,InspectorTrace} from './Equipment'
 import React,{useEffect,useRef,useState} from 'react'
 import {Cable,Trash2,Undo2,Play,Plus,Check,ChevronDown,X,Settings2,CircleAlert,MousePointer2,HelpCircle,ShieldCheck,Activity,Power,Save} from 'lucide-react'
 import {Ring} from './Advanced'
@@ -5,7 +7,7 @@ import {Video} from 'lucide-react'
 import {Device} from './Art'
 import {types,host,other,gateway,services,sample,cable,point,testFlow,allowed,goodV} from './network.mjs'
 const key='netforge-factory-v1'
-const presets=[['working','Line 7 example'],['camera','RTSP camera'],['blank','Empty canvas'],['port','Repair 01 · VLAN'],['policy','Repair 02 · Policy'],['service','Repair 03 · Service']]
+const presets=[['working','Line 7 example'],['ospf','OSPF failover'],['static','Static routing'],['camera','RTSP camera'],['blank','Empty canvas'],['port','Repair 01 · VLAN'],['policy','Repair 02 · Policy'],['service','Repair 03 · Service']]
 function load(){try{return JSON.parse(localStorage.getItem(key))||sample()}catch{return sample()}}
 function readSlot(){try{return JSON.parse(localStorage.getItem(key+'-saved'))}catch{return null}}
 function Icon({type}){
@@ -32,20 +34,21 @@ function Inspector({device:d,graph,edit,change,connect,remove,close,hosts}){
  return <><div className="insTitle"><Settings2/>{d.type} settings<button onClick={close} title="Close settings"><X/></button></div>
  {input('Device name',d.name,name=>update({name}),14)}
  <div className="insActions"><button className={d.up?'green':''} onClick={()=>update({up:!d.up})}><Power/>{d.up?'Online':'Offline'}</button><button onClick={connect}><Cable/>Connect</button><button title="Delete device" onClick={remove}><Trash2/></button></div>
- {host(d)&&<><h3>IPv4 · /24</h3>{input('IP address',d.ip,ip=>update({ip}))}{input('Default gateway',d.gw,gw=>update({gw}))}
+ {d.type==='Switch'&&<SwitchShell {...{device:d,graph,change}}/>}
+ {host(d)&&<><h3>IPv4</h3><Prefix face={d} update={update}/>{input('IP address',d.ip,ip=>update({ip}))}{input('Default gateway',d.gw,gw=>update({gw}))}
  <h3>Listening services</h3>{services.map((s,i)=><label className="listen" key={i}><input type="checkbox" checked={d.services.includes(i)} onChange={e=>update({services:e.target.checked?[...d.services,i]:d.services.filter(j=>i!==j)})}/>{s}</label>)}</>}
- {gateway(d)&&<><h3>Gateway interfaces</h3><small>One per VLAN • /24</small>{d.interfaces.map((a,i)=>{
+ {gateway(d)&&<><h3>Gateway interfaces</h3><small>Use one subnet per VLAN. Remove interfaces this router does not own.</small>{d.interfaces.map((a,i)=>{
  let replace=v=>update({interfaces:d.interfaces.map(x=>x===a?{...a,...v}:x)})
- return <div className="interface" key={i}>{input('VLAN',a.v,v=>replace({v}),4)}{input('Gateway IP',a.ip,ip=>replace({ip}))}<button title="Delete interface" onClick={()=>update({interfaces:d.interfaces.filter(x=>x!==a)})}><X/></button></div>})}<button className="soft" onClick={()=>update({interfaces:[...d.interfaces,{v:'',ip:''}]})}><Plus/>Interface</button>
- {d.type==='Firewall'&&<Rules router={d} update={update} hosts={hosts}/>}</>}
+ return <div key={i}><div className="interface">{input('VLAN',a.v,v=>replace({v}),4)}{input('Gateway IP',a.ip,ip=>replace({ip}))}<button title="Delete interface" onClick={()=>update({interfaces:d.interfaces.filter(x=>x!==a)})}><X/></button></div><Prefix face={a} update={replace}/></div>})}<button className="soft" onClick={()=>update({interfaces:[...d.interfaces,{v:'',ip:''}]})}><Plus/>Interface</button>
+ <Routes r={d} graph={graph} update={update}/>{d.type==='Firewall'&&<Rules router={d} update={update} hosts={hosts}/>}</>}
  <h3>Links ({attached.length})</h3>
  {!attached.length&&<small>Select Connect and choose a peer.</small>}
  {attached.map(l=>{
  let peer=graph.nodes.find(x=>x.id===other(l,d.id)),set=obj=>change({...graph,links:graph.links.map(x=>x===l?{...x,...obj}:x)})
  return <div className="port" key={peer.id}><div><b>Gi0/{l.ports[d.id]} · {peer.name}</b><button title="Disconnect cable" onClick={()=>change({...graph,links:graph.links.filter(x=>x!==l)})}><X/></button></div>
- <div className="pair"><label>Link mode<select value={l.mode} onChange={e=>set({mode:e.target.value})}><option>Access</option><option>Trunk</option></select></label>{input(l.mode==='Access'?'VLAN':'Allowed IDs',l.v,v=>set({v}),55)}</div>
+ {l.mode==='Transit'?<label>Transit cost (1–65535)<input type="number" min="1" max="65535" value={l.cost} onChange={e=>set({cost:e.target.value})}/></label>:<><div className="pair"><label>Link mode<select value={l.mode} onChange={e=>set({mode:e.target.value})}><option>Access</option><option>Trunk</option></select></label>{input(l.mode==='Access'?'VLAN':'Allowed IDs',l.v,v=>set({v}),55)}</div>
  {l.mode==='Trunk'&&<small>Separate VLANs with commas.</small>}
- {(!allowed(l).every(goodV)||l.mode==='Access'&&allowed(l).length>1)&&<small className="red">Use valid IDs from 1–4094.</small>}
+ {(!allowed(l).every(goodV)||l.mode==='Access'&&allowed(l).length>1)&&<small className="red">Use valid IDs from 1–4094.</small>}</>}
  <label className="listen"><input type="checkbox" checked={l.up} onChange={()=>set({up:!l.up})}/>Link enabled</label></div>})}
  </>}
 const clamp=(num,min,max)=>Math.max(min,Math.min(max,num))
@@ -68,32 +71,32 @@ export default function Factory(){
  const [ring,openRing]=useState(false)
  function preset(value){
   if(!value)return
-  reset();openRing(false);change(value==='saved'?slot:value==='blank'?{nodes:[],links:[]}:sample(value==='working'?'':value));choose(value==='camera'?{from:4,to:1,s:5}:{from:6,to:1,s:1})
+  reset();openRing(false);change(value==='saved'?slot:value==='blank'?{nodes:[],links:[]}:sample(value==='working'?'':value));choose(['ospf','static'].includes(value)?{from:1,to:6,s:1}:value==='camera'?{from:4,to:1,s:5}:{from:6,to:1,s:1})
   scroller.current?.scrollTo?.(0,0)
  }
  function show(id){select(id);guide(false);if(window.innerWidth<990)requestAnimationFrame(()=>ins.current?.scrollIntoView?.({block:'nearest'}))}
  function position(e){let b=canvas.current.getBoundingClientRect();return bound((e.clientX-b.left)*900/b.width,(e.clientY-b.top)*490/b.height)}
  function add(type,pos){
   if(!types.includes(type))return
-  if(['Firewall','Router'].includes(type)&&nodes.some(gateway)){tell('Use one routing device per design. Remove the existing gateway to replace it.');return}
+
   let id=Math.max(0,...nodes.map(d=>d.id))+1,n=1
   while(nodes.some(d=>d.name===point(type,id,0,0,n).name||host(d)&&d.ip===point(type,id,0,0,n).ip))n++
   if(!pos){for(let y of [81,245,409])for(let x of [84,230,376,522,668,814])if(!pos&&nodes.every(d=>Math.abs(d.x-x)>108||Math.abs(d.y-y)>112))pos={x,y}}
   if(!pos){tell('Drag a device to an open spot or move existing devices to make room.');return}
   if(nodes.some(d=>Math.abs(d.x-pos.x)<65&&Math.abs(d.y-pos.y)<70)){tell('Drop in a clear area of the grid.');return}
-  let d=point(type,id,pos.x,pos.y,n);change({...graph,nodes:[...nodes,d]});mode(false);start(0);show(id)
+  let d=point(type,id,pos.x,pos.y,n);if(gateway(d)&&nodes.some(gateway))d.interfaces=[];change({...graph,nodes:[...nodes,d]});mode(false);start(0);show(id)
   requestAnimationFrame(()=>{let s=scroller.current;if(s)s.scrollLeft=pos.x/900*s.scrollWidth-s.clientWidth/2})
  }
  function remove(){
   let id=selected
-  change({...graph,nodes:nodes.filter(n=>n.id!==id).map(n=>gateway(n)?{...n,rules:n.rules.filter(r=>r.from!==id&&r.to!==id)}:n),links:links.filter(l=>other(l,id)==null)});reset()
+  change({...graph,nodes:nodes.filter(n=>n.id!==id).map(n=>gateway(n)?{...n,routes:(n.routes||[]).filter(x=>x.via!==id),rules:n.rules.filter(r=>r.from!==id&&r.to!==id)}:n),links:links.filter(l=>other(l,id)==null)});reset()
  }
  function pick(d){
   if(!wire){show(d.id);tell('');return}
   let a=get(anchor)
   if(!a){start(d.id);tell('');return}
   if(a.id===d.id){start(0);tell('');return}
-  if(![a,d].some(n=>n.type==='Switch'))return tell('One end must be a switch. Select a switch or cancel Cable mode.')
+  if(![a,d].every(gateway)&&![a,d].some(n=>n.type==='Switch'))return tell('One end must be a switch. Select a switch or cancel Cable mode.')
   if(links.some(l=>other(l,a.id)===d.id))return tell('These devices are already connected.')
   if([a,d].some(n=>host(n)&&links.some(l=>other(l,n.id)!=null)))return tell('Endpoints have one port. Disconnect the existing cable first.')
   change({...graph,links:[...links,cable(a,d,links)]});mode(false);start(0);show(a.type==='Switch'?a.id:d.id)
@@ -122,9 +125,9 @@ export default function Factory(){
  <div className="tools"><button className="soft" onClick={()=>guide(!help)}><HelpCircle/>Guide</button><button className="soft" disabled={ring||!history.length} title="Undo last edit" onClick={()=>{save(history.at(-1));record(history.slice(0,-1));reset()}}><Undo2/>Undo</button>
  <button className="soft" disabled={ring} title="Save this design in the personal slot" onClick={saveSlot}><Save/>Save</button>
  <select value="" aria-label="Load a design"  onChange={e=>preset(e.target.value)}><option value="">Load design</option>{slot&&<option value="saved">My saved design</option>}{presets.map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></div></div>
- {help&&<div className="guide"><b>Build a network</b><p>Drag equipment onto the grid or tap a device in the tray. Move equipment with a pointer or the arrow keys. Select Cable, then two devices. Select a switch to set its ports. Edits apply immediately.</p><b>Try a local link</b><p>Load Empty canvas. Add a PLC, HMI and switch. Cable both hosts to the switch on access VLAN 20. Send Modbus from HMI to PLC. Change one port to VLAN 30 and repeat.</p><b>Try routing</b><p>Attach one firewall or router over a trunk. Each /24 subnet needs a unique VLAN and a matching gateway. A firewall denies new sessions unless an exact permit matches. A router forwards directly connected networks. Trunk settings apply to both ends.</p><small>This simplified offline model uses one access link per host and a single routing device. Use Ring simulator to study loops. The builder does not emulate convergence, dynamic routing or real control commands. Save keeps one personal copy across challenges. Saving again replaces that copy. Load design changes the current canvas. Undo restores the last edit during this visit.</small></div>}
- <div className="labSwitch"><button aria-pressed={!ring} onClick={()=>openRing(false)}>Network builder</button><button aria-pressed={ring} onClick={()=>{reset();openRing(true)}}>Ring simulator</button></div>
- {ring?<section className="ringStandalone"><h2>Ethernet ring</h2><p>Compare EPSR, RSTP and an unprotected loop. The four-switch model is separate from your saved design. It shows the data path after convergence. Animation speed is illustrative.</p><Ring/></section>:<div className="workspaceGrid"><div className="worktop">
+ {help&&<div className="guide"><b>Build a network</b><p>Drag equipment onto the grid or tap a device in the tray. Move equipment with a pointer or the arrow keys. Select Cable, then two devices. Select a switch to set its ports. Edits apply immediately.</p><b>Try a local link</b><p>Load Empty canvas. Add a PLC, HMI and switch. Cable both hosts to the switch on access VLAN 20. Send Modbus from HMI to PLC. Change one port to VLAN 30 and repeat.</p><b>Try routing</b><p>Attach one firewall or router over a trunk. Each LAN subnet needs a unique VLAN and a matching gateway. A firewall denies new sessions unless an exact permit matches. A router forwards directly connected networks. Trunk settings apply to both ends.</p><small>For multiple routers, cable them directly and enable OSPF on both, or specify static routes in both directions. Use matching prefixes on hosts and gateways. Use Ring simulator to study loops. The builder does not emulate convergence timing or real control commands. Save keeps one personal copy across challenges. Saving again replaces that copy. Load design changes the current canvas. Undo restores the last edit during this visit.</small></div>}
+ <div className="labSwitch"><button aria-pressed={!ring} onClick={()=>openRing(false)}>Network builder</button><button aria-pressed={ring===true} onClick={()=>{reset();openRing(true)}}>Ring simulator</button><button aria-pressed={ring==='protocol'} onClick={()=>{reset();openRing('protocol')}}>Protocol player</button></div>
+ {ring==='protocol'?<ProtocolPlayer/>:ring?<section className="ringStandalone"><h2>Ethernet ring</h2><p>Compare EPSR, RSTP and an unprotected loop. The four-switch model is separate from your saved design. It shows the data path after convergence. Animation speed is illustrative.</p><Ring/></section>:<div className="workspaceGrid"><div className="worktop">
  <div className="tray">{types.map(t=><button key={t} title={'Add '+t} draggable onDragStart={e=>{e.dataTransfer.setData('text/plain',t);e.dataTransfer.effectAllowed='copy'}} onClick={()=>add(t)}><Icon type={t}/>{t}</button>)}</div>
  <div className="boardtools"><button className={wire?'primary':'soft'} onClick={()=>cableMode(0)}><Cable/>{wire?'Cancel':'Cable'}</button>
  <small role="status" className={msg?'orange':''}>{msg||(wire?anchor?'From '+get(anchor)?.name+' · choose the second device':'Choose the first device':'Drag to place · Select to configure')}</small></div>
@@ -135,19 +138,19 @@ export default function Factory(){
  return <line key={l.a+'-'+l.b} x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke={on?hit?'var(--orange)':'#828995':'#d14340'} strokeWidth={hit?4:2.5} strokeDasharray={on?'':'7 5'}/>})}
  {trace.length>1&&<circle key={stamp} r="7" fill="#ff621d" stroke="white" strokeWidth="2"><animateMotion path={trace.map((p,i)=>(i?'L':'M')+p.x+' '+p.y).join(' ')} dur={Math.max(1,trace.length*.46)+'s'} repeatCount="2" fill="freeze"/></circle>}
  </svg>
- {links.map(l=>{let a=here(l.a),b=here(l.b);return <button className="cableLabel" key={l.a+'-'+l.b} title={'Configure link '+a.name+' to '+b.name} onClick={()=>show(a.type==='Switch'?a.id:b.id)} style={{left:(a.x+b.x)/18+'%',top:(a.y+b.y)/9.8+'%'}}>{!l.up?'Down':l.mode==='Trunk'?'Trunk':'V'+l.v}</button>})}
+ {links.map(l=>{let a=here(l.a),b=here(l.b);return <button className="cableLabel" key={l.a+'-'+l.b} title={'Configure link '+a.name+' to '+b.name} onClick={()=>show(a.type==='Switch'?a.id:b.id)} style={{left:(a.x+b.x)/18+'%',top:(a.y+b.y)/9.8+'%'}}>{!l.up?'Down':l.mode==='Transit'?'Cost '+l.cost:l.mode==='Trunk'?'Trunk':'V'+l.v}</button>})}
  {nodes.map(n=>{let d=here(n.id)
  return <button className={'equipment '+(n.id===anchor||n.id===selected?'chosen ':'')+(!n.up?'off ':'')+(wire?'wire':'')} key={n.id} style={{left:d.x/9+'%',top:d.y/4.9+'%'}} aria-label={'Select '+n.name} onPointerDown={e=>pointer(e,n)} onPointerMove={motion} onPointerUp={finish} onPointerCancel={()=>{drag.current=null;move(null)}} onClick={()=>{if(action.current!==n.id)pick(n)}} onKeyDown={e=>{if(e.key.startsWith('Arrow')){e.preventDefault();edit({...n,...bound(n.x+({ArrowLeft:-12,ArrowRight:12}[e.key]||0),n.y+({ArrowUp:-12,ArrowDown:12}[e.key]||0))})}}}>
  <Icon type={n.type}/><b>{n.name||n.type}</b><small>{!n.up?'Offline':n.ip|| (n.type==='Switch'?links.filter(l=>other(l,n.id)!=null).length+' links':n.type==='Firewall'?'Default deny':'Gateway')}</small></button>})}
  </div></div>
  <div className="testbench"><div className="flowinputs">{hosts.length>1?<><Pick label="Source" value={from} set={i=>{choose({...flow,from:i,to:i===to?from:to});report(null)}} items={hosts}/><Pick label="Destination" value={to} set={i=>{choose({...flow,from,to:i});report(null)}} items={hosts.filter(([i])=>i!==from)}/><Pick label="Traffic" value={flow.s} set={s=>{choose({from,to,s});report(null)}} items={protocols}/><button className="primary" onClick={()=>test({from,to,s:flow.s})}><Play/>Test flow</button></>:<small>Add at least two endpoints to test traffic.</small>}</div>
  {result&&<div className={'verdict '+(result.ok?'good':'bad')} role="status" key={stamp}><b>{result.ok?'Delivered':'Blocked'}</b> {result.msg}
- {result.steps.map((s,i)=><small key={i}>{s}</small>)}{result.focus&&<button onClick={()=>show(result.focus)}>Inspect {get(result.focus)?.name}</button>}</div>}</div>
+ {result.steps.map((s,i)=><small key={i}>{s}</small>)}{result.ok&&<InspectorTrace packets={result.packets} s={flow.s}/>} {result.focus&&<button onClick={()=>show(result.focus)}>Inspect {get(result.focus)?.name}</button>}</div>}</div>
  </div>
  <section className="inspector" ref={ins}>{device?<Inspector key={device.id} {...{device,graph,edit,change,hosts,remove}} close={()=>select(null)} connect={()=>cableMode(device.id)}/>:<><div className="insTitle"><Activity/>{template?'Repair challenge':'Test scenarios'}</div>
  {template?<><p>Restore the SCADA connection to the PLC over OPC UA. Keep direct MES access to the PLC blocked.</p><button className="primary" disabled={!get(6)||!get(1)} onClick={()=>test({from:6,to:1,s:1})}>Check SCADA</button>
  {get(6)&&get(1)&&get(8)&&testFlow(graph,6,1,1).ok&&testFlow(graph,8,7,3).ok&&testFlow(graph,8,1,1).msg.startsWith('Default deny')&&<div className="feedback good"><Check/>Repair verified</div>}<small>Verify that MES can still reach the relay over HTTPS.</small></>:<p>Run a flow to see its path. Select any device to edit its settings.</p>}
  {[[6,1,1,'SCADA reads PLC'],[2,1,2,'Local HMI reads PLC'],[6,7,3,'SCADA publishes totals'],[8,7,3,'MES collects totals'],[8,1,1,'MES attempts PLC access']].filter(([a,b])=>host(get(a))&&host(get(b))&&['PLC','HMI','Switch','Firewall','Switch','SCADA','Relay','MES'].every((t,i)=>get(i+1)?.type===t)).map(([a,b,s,label])=><button key={label} className="scenario" onClick={()=>test({from:a,to:b,s})}><span>{label}<small>{services[s]} · {a===8&&b===1?'Expect deny':'Expect pass'}</small></span><Play/></button>)}
- <h3>Lab boundaries</h3><small>One routing device, /24 networks and shared trunk settings. All traffic is simulated. Open Guide for a walkthrough.</small></>}</section>
+ <h3>Try OSPF failover</h3><small>Load OSPF failover. Test the flow and inspect the packet. On R1 disable the link to R2. Retest and compare the path through R3. Select a switch to open its console.</small><h3>Lab boundaries</h3><small>IPv4 /1–/30 LANs, shared trunk settings and single-area OSPF after convergence. All traffic is simulated. Open Guide for a walkthrough.</small></>}</section>
  </div>}</div>
 }

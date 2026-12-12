@@ -1,7 +1,8 @@
 import React,{useState as state,useRef,useEffect} from 'react'
 import {Check,CircleAlert,Lightbulb,Terminal} from 'lucide-react'
 import {Bridge,Ring,Stream} from './Advanced'
-import {data} from './course'
+import {data} from './catalog'
+import {CaseLab} from './Program'
 const shuffle=(s,n)=>{let a=s.split('|'),p=n%(a.length);return a.slice(p).concat(a.slice(0,p))}
 export function Feedback({ok,children}){return <div role="status" className={'feedback '+(ok?'good':'bad')}>{ok?<Check size={18}/>:<CircleAlert size={18}/>}{children}</div>}
 export function Quiz({id,pass}){let [choice,set]=state(''),[answer,submit]=state(''),q=data[id],correct=q[8].split('|')[0]
@@ -41,5 +42,6 @@ return <><div className="console"><div><Terminal size={17}/> SW1 · Guided simul
 {done&&<Feedback ok>Verified on SW1. In a real maintenance window, review the running configuration before saving it.</Feedback>}
 <p>Enter one command per line. Type ? for a hint. This simulator accepts the guided command sequence only.</p>
 <button className="soft" onClick={()=>show(!guide)}>{guide?'Hide':'Show'} command guide</button> <button className="soft" onClick={()=>{write([]);go(0);set('')}}>Restart terminal</button>{guide&&<pre>{steps.join('\n')}</pre>}</>}
-export function Lab({id,pass}){let s=data[id][6],Part=({bridge:Bridge,loop:Ring,epsr:Ring,stream:Stream})[s]||(s==='cli'?CLI:s==='fw'||s==='matrix'?Rules:Fields)
+export function Lab({id,pass}){let s=data[id][6],Part=({case:CaseLab,bridge:Bridge,loop:Ring,epsr:Ring,stream:Stream})[s]||(s==='cli'?CLI:s==='fw'||s==='matrix'?Rules:Fields)
+if(s==='case')return <CaseLab id={id} pass={pass}/>
 return <><h2>{s==='cli'?'Switch console':s==='fw'||s==='matrix'?'Firewall simulator':'Your task'}</h2><p>{data[id][5]}</p>{s!=='trace'&&<Part id={id} type={s} pass={pass}/>}</>}

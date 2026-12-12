@@ -11,9 +11,35 @@ export const point=(type,id,x,y,n=1)=>{
 export function cable(a,b,links){
  let endpoint=host(a)?a:host(b)?b:null
  function port(d){let i=1;while(links.some(l=>l.ports[d.id]===i))i++;return i}
- return {a:a.id,b:b.id,ports:{[a.id]:port(a),[b.id]:port(b)},up:true,mode:endpoint?'Access':'Trunk',v:endpoint?String(vlans(endpoint.type)):'20,30,40,50,60'}
+ return {a:a.id,b:b.id,cost:10,ports:{[a.id]:port(a),[b.id]:port(b)},up:true,mode:endpoint?'Access':gateway(a)&&gateway(b)?'Transit':'Trunk',v:endpoint?String(vlans(endpoint.type)):'20,30,40,50,60'}
 }
 export function sample(fault=''){
+ if(fault==='ospf'||fault==='static'){
+  const nodes=['PC','Switch','Router','Router','Switch','SCADA','Router'].map((t,i)=>{
+   const d=point(t,i+1,[70,213,366,535,688,830,450][i],[190,190,190,190,190,190,390][i])
+   if(gateway(d)){
+    d.name=({2:'R1',3:'R2',6:'R3'})[i]
+    d.interfaces=i===6?[]:[{v:i===2?'20':'30',ip:i===2?'10.7.20.1':'10.7.30.1',bits:27}]
+    d.ospf=fault==='ospf'
+    d.routes=[]
+   }
+   if(host(d))d.bits=27
+   return d
+  })
+  nodes[0].ip='10.7.20.11'
+  nodes[4].name='Switch B'
+  if(fault==='static'){
+   nodes[2].routes=[{cidr:'10.7.30.0/27',via:4}]
+   nodes[3].routes=[{cidr:'10.7.20.0/27',via:3}]
+   nodes.pop()
+  }
+  const links=[]
+  for(const [a,b] of [[1,2],[2,3],[3,4],[4,5],[5,6],[3,7],[7,4]]){
+   if(!nodes[b-1]||!nodes[a-1])continue
+   links.push(cable(nodes[a-1],nodes[b-1],links))
+  }
+  return {nodes,links}
+ }
  if(fault==='camera'){
   const nodes=[point('Camera',1,92,245),point('Switch',2,327,245),point('Firewall',3,570,245),point('PC',4,805,245)]
   // A single switch carries both VLANs on a shared firewall trunk.
@@ -36,8 +62,65 @@ export function sample(fault=''){
  if(fault==='policy')nodes[3].rules.shift()
  return {nodes,links,fault}
 }
-const validIP=ip=>{let a=ip.split('.');return a.length===4&&a.every(x=>/^([1-9]\d{0,2}|0)$/.test(x)&&+x<=255)&& +a[0]>0&&+a[0]<224&&+a[0]!==127&&+a[3]>0&&+a[3]<255}
-const prefix=ip=>ip.slice(0,ip.lastIndexOf('.'))
+function number(ip){
+ const parts=String(ip).split('.')
+ if(parts.length!==4||parts.some(x=>!/^([1-9]\d{0,2}|0)$/.test(x)||+x>255))return NaN
+ return parts.reduce((n,x)=>n*256+Number(x),0)
+}
+const ipv4=n=>[24,16,8,0].map(i=>n>>>i&255).join('.')
+export const bits=n=>Number(n.bits??24)
+const block=n=>2**(32-bits(n))
+const base=n=>Math.floor(number(n.ip)/block(n))*block(n)
+export const subnet=n=>ipv4(base(n))+'/'+bits(n)
+function contains(n,ip){return Math.floor(number(ip)/block(n))*block(n)===base(n)}
+export function usable(n){
+ const octet=number(n.ip)>>>24
+ return Number.isInteger(bits(n))&&bits(n)>=1&&bits(n)<=30&&octet>0&&octet!==127&&octet<224&&number(n.ip)>base(n)&&number(n.ip)<base(n)+block(n)-1
+}
+export function validRoute(cidr){
+ const [ip,len,...extra]=cidr.split('/')
+ return !extra.length&&/^(0|[1-9]\d?)$/.test(len)&&+len<=32&&Number.isFinite(number(ip))&&number(ip)===base({ip,bits:len})
+}
+// Transit links model numbered peers as point-to-point adjacencies.
+// Recompute single-area shortest paths for each topology snapshot.
+export function routingTable(r,nodes,links){
+ if(!r?.up||!gateway(r))return []
+ const active=nodes.filter(n=>gateway(n)&&n.up)
+ const neighbors=id=>links.filter(l=>l.up&&l.mode==='Transit'&&other(l,id)!=null&&Number.isInteger(+l.cost)&&+l.cost>0&&+l.cost<=65535)
+ const routes=[]
+ function advertise(node,distance,first){
+  for(const face of node.interfaces.filter(i=>usable(i)&&goodV(i.v))){
+   routes.push({cidr:subnet(face),type:first?'OSPF':'Connected',distance,via:first,owner:node.id,v:face.v})
+  }
+ }
+ advertise(r,0,null)
+ for(const rule of r.routes||[]){
+  if(validRoute(rule.cidr)&&neighbors(r.id).some(l=>other(l,r.id)===rule.via)&&active.some(n=>n.id===rule.via))
+   routes.push({...rule,type:'Static',distance:0})
+ }
+ const queue=r.ospf?[{node:r,distance:0,first:null}]:[],seen=new Set()
+ while(queue.length){
+  queue.sort((a,b)=>a.distance-b.distance||a.node.id-b.node.id)
+  const {node,distance,first}=queue.shift()
+  if(seen.has(node.id))continue
+  seen.add(node.id)
+  if(first)advertise(node,distance,first)
+  for(const l of neighbors(node.id)){
+   const next=active.find(n=>n.id===other(l,node.id)&&n.ospf)
+   if(next&&!seen.has(next.id))queue.push({node:next,distance:distance+Number(l.cost),first:first||next.id})
+  }
+ }
+ const rank={Connected:0,Static:1,OSPF:2}
+ const length=r=>Number(r.cidr.split('/')[1])
+ routes.sort((a,b)=>length(b)-length(a)||rank[a.type]-rank[b.type]||a.distance-b.distance)
+ return routes.filter((route,i)=>routes.findIndex(x=>x.cidr===route.cidr)===i)
+}
+function lookup(r,ip,nodes,links){
+ return routingTable(r,nodes,links).find(route=>{
+  const [network,bits]=route.cidr.split('/')
+  return contains({ip:network,bits},ip)
+ })
+}
 export const goodV=v=>/^[1-9]\d{0,3}$/.test(v)&&Number(v)<4095
 export const allowed=l=>l.v.split(',').map(s=>s.trim())
 export const other=(l,id)=>l.a===id?l.b:l.b===id?l.a:null
@@ -49,7 +132,7 @@ export function testFlow({nodes,links},from,to,s){
  if(!a.up)return fail(a.name+' is powered off. Enable it before sending traffic.')
  let edge=n=>links.find(l=>other(l,n.id)!=null)
  for(let n of [a,b]){
-  if(!validIP(n.ip))return fail(n.name+' needs a valid /24 host address (.1–.254).',n.id)
+  if(!usable(n))return fail(n.name+' needs a valid IPv4 host address and prefix (/1–/30).',n.id)
   if(nodes.some(x=>x.id!==n.id&&x.up&&(x.ip===n.ip||x.interfaces?.some(i=>i.ip===n.ip))))return fail('Address conflict at '+n.ip+'. Assign a unique address to '+n.name+'.',n.id)
   if(!edge(n))return fail(n.name+' has no link. Cable it to a switch.',n.id)
  }
@@ -85,26 +168,70 @@ export function testFlow({nodes,links},from,to,s){
    path.push(id)
   }
  }
- if(prefix(a.ip)===prefix(b.ip)){
-  let v=allowed(edge(a))[0],err=segment(from,to,v)
+ const packets=[],reverse=[]
+ const local=contains(a,b.ip)
+ if(local!==contains(b,a.ip))return fail('Subnet masks disagree about local delivery. Check both endpoint prefixes.',a.id)
+ if(local){
+  const v=allowed(edge(a))[0],err=segment(from,to,v)
   if(err)return err
-  steps.push('Same /24 • local delivery bypasses routing policy.')
+  steps.push('Local delivery on '+subnet(a)+' bypasses routing policy.')
+  reverse.push(...[...path].reverse())
  }else{
-  let r=nodes.find(gateway)
-  if(!r)return fail('Different /24 networks need a firewall or router with a trunk to the switch.')
-  let pair=[]
-  for(let n of [a,b]){
-   let list=r.interfaces.filter(i=>prefix(i.ip)===prefix(n.ip))
-   if(list.length!==1||!validIP(list[0]?.ip||'')||!goodV(list[0]?.v)||r.interfaces.filter(x=>x.v===list[0].v).length!==1)return fail('Configure one valid gateway interface for '+prefix(n.ip)+'.0/24 on a unique VLAN.',r.id)
-   if(list[0].ip!==n.gw)return fail(n.name+' needs gateway '+list[0].ip+' for '+(n===a?'outbound':'return')+' traffic.',n.id)
-   pair.push(list[0].v)
+  const ends=[]
+  for(const n of [a,b]){
+   const candidates=nodes.filter(gateway).flatMap(r=>r.interfaces.map(face=>({r,face}))).filter(({face})=>face.ip===n.gw&&usable(face)&&subnet(face)===subnet(n))
+   if(candidates.length!==1)return fail(n.name+' needs a unique gateway on '+subnet(n)+' with a matching prefix. Check '+(n===a?'outbound':'return')+' gateway settings.',n.id)
+   const {r,face}=candidates[0]
+   if(!r.up)return fail(r.name+' is powered off.',r.id)
+   if(!goodV(face.v)||r.interfaces.filter(x=>x.v===face.v).length!==1)return fail('Assign a unique VLAN to the gateway interface.',r.id)
+   ends.push({r,face})
   }
-  let err=segment(from,r.id,pair[0]);if(err)return err
-  if(r.type==='Firewall'&&!r.rules.some(q=>q.from===from&&q.to===to&&q.s===s))return fail('Default deny on '+r.name+'. No permit for '+a.name+' → '+b.name+' using '+services[s]+'. Check whether this flow is approved.',r.id)
-  steps.push(r.type==='Firewall'?'Exact permit matched • stateful return allowed.':'Router selected the directly connected subnet.')
-  err=segment(r.id,to,pair[1]);if(err)return err
+  let err=segment(from,ends[0].r.id,ends[0].face.v)
+  if(err)return err
+  const startPath=[...path]
+  function forward(src,dst,target,back){
+   const seen=new Set(),track=back?reverse:path
+   let r=src.r
+   while(r){
+    const label=back?'Return path • ':''
+    if(seen.has(r.id))return fail(label+'Routing loop at '+r.name+'. Review static next hops.',r.id)
+    seen.add(r.id)
+    if(r.type==='Firewall'){
+     if(back?!path.includes(r.id):!r.rules.some(q=>q.from===from&&q.to===to&&q.s===s))
+      return fail('Default deny on '+r.name+'. '+(back?'Return traffic has no matching state.':'No permit for '+a.name+' → '+b.name+' using '+services[s]+'. Check whether this flow is approved.'),r.id)
+     if(!back)steps.push('Exact permit matched • stateful return allowed.')
+    }
+    const route=lookup(r,target.ip,nodes,links)
+    if(!route)return fail(label+'No route from '+r.name+' to '+target.ip+'. Check routes and transit links.',r.id)
+    steps.push(label+r.name+' • '+route.type+' '+route.cidr+(route.via?' via '+get(route.via).name:' on VLAN '+route.v)+(route.type==='OSPF'?' • cost '+route.distance:''))
+    if(!route.via){
+     if(r.id!==dst.r.id||route.v!==dst.face.v)return fail('Overlapping connected routes. Verify the gateway for '+target.name+'.',r.id)
+     return
+    }
+    r=get(route.via);track.push(r.id)
+   }
+  }
+  err=forward(ends[0],ends[1],b,false)
+  if(err)return err
+  const last=path.length-1
+  err=segment(ends[1].r.id,to,ends[1].face.v)
+  if(err)return err
+  reverse.push(...path.slice(last).reverse())
+  err=forward(ends[1],ends[0],a,true)
+  if(err)return err
+  reverse.push(...startPath.slice(0,-1).reverse())
+ }
+ // Project the simulated IPv4 datagram onto each link.
+ for(const ids of [path,reverse]){
+  let ttl=64,source=ids[0]
+  for(let i=0;i<ids.length-1;i++){
+   const node=get(ids[i]),dest=ids.slice(i+1).find(id=>gateway(get(id))||host(get(id)))
+   const link=links.find(l=>other(l,node.id)===ids[i+1])
+   if(gateway(node)){source=node.id;ttl--}
+   packets.push({direction:ids===path?'Request':'Reply',link:node.name+' → '+get(ids[i+1]).name,ttl,source,dest,ip:get(ids[0]).ip+' → '+get(ids.at(-1)).ip,frame:link.mode==='Transit'?'Point-to-point':link.mode==='Access'?'Untagged • VLAN '+link.v:'802.1Q • VLAN '+allowed(edge(host(get(source))?get(source):get(dest)))[0]})
+  }
  }
  if(!b.services.includes(s))return fail(b.name+' is reachable but '+services[s]+' is disabled. Check the destination service.',b.id)
  if(s===5)steps.push('RTSP control verified. Use the RTSP & RTP lesson to test negotiated media delivery.')
- return {ok:true,msg:b.name+' responded to '+services[s]+'.',path,steps}
+ return {ok:true,packets,reverse,msg:b.name+' responded to '+services[s]+'.',path,steps}
 }

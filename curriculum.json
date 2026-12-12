@@ -1,0 +1,2774 @@
+[
+  {
+    "name": "Network design",
+    "story": "Follow a drawing from a packing station to a remote inventory service. Mark each change in ownership or failure scope. An endpoint can depend on several services even when the operator sees a single application.",
+    "path": [
+      "Panel",
+      "Access switch",
+      "Site edge",
+      "Carrier",
+      "Cloud"
+    ],
+    "subtitle": "Trace a report request",
+    "items": [
+      {
+        "title": "Clients and servers",
+        "intro": "A client starts a transaction. A server listens for a request. The same computer can play both roles in different exchanges. Identify direction from the first application request before assigning policy.",
+        "record": "The HMI asks for a recipe",
+        "meaning": "The HMI is the client for this exchange.",
+        "task": "A historian requests time from a clock. Name the client.",
+        "answer": "historian",
+        "question": "Which role provides the recipe?",
+        "choices": [
+          "Server",
+          "Repeater",
+          "Client"
+        ],
+        "why": "The server receives and processes the request.",
+        "tip": "A historian can serve a web page while acting as a client of a time server. Label both arrows on your drawing. A rule allowing the first conversation does not automatically authorize the second.",
+        "solution": "Look for who initiates this particular request. The historian supplies data to other clients, but here it consumes time from the clock."
+      },
+      {
+        "title": "LANs and WANs",
+        "intro": "A local area network connects devices within a site. A wide area network joins distant sites, often through a provider. Map the provider handoff so each support team knows which segment it owns.",
+        "record": "Local reports work during a carrier outage",
+        "meaning": "Site traffic can stay inside the LAN.",
+        "task": "Classify a carrier circuit between factories. Use LAN or WAN.",
+        "answer": "WAN",
+        "question": "Where does provider responsibility typically begin?",
+        "choices": [
+          "Contracted handoff",
+          "Every workstation",
+          "Local application"
+        ],
+        "why": "The agreement defines the demarcation point.",
+        "tip": "If every destination in one building fails, start with the local access infrastructure. If local peers work and all branches fail together, compare the shared edge and provider circuit before changing endpoints.",
+        "solution": "The carrier joins geographically separate sites. A LAN can continue local delivery even when that intersite path fails."
+      },
+      {
+        "title": "Physical and logical maps",
+        "intro": "A physical diagram names ports and cables. A logical map names subnets, VLANs and routes. One fiber can carry multiple tagged networks, so neither diagram alone explains every failure.",
+        "record": "One uplink carries VLANs 10 and 20",
+        "meaning": "Two logical domains share one physical risk.",
+        "task": "How many domains share a trunk carrying 5, 7 and 12?",
+        "answer": "3",
+        "question": "Which document locates a patch lead?",
+        "choices": [
+          "Cable schedule",
+          "IP route table",
+          "Lease database"
+        ],
+        "why": "Physical records identify ports at both ends.",
+        "tip": "Trace a shared uplink failure once on each drawing. On the physical map one cable changes state. On the logical map several client populations lose their service at exactly the same time.",
+        "solution": "Count distinct VLAN IDs, not cables. Each VLAN forms a separate Layer 2 broadcast domain even on the same tagged link."
+      },
+      {
+        "title": "Bandwidth and throughput",
+        "intro": "Bandwidth describes capacity. Throughput measures delivered bits per second. Goodput counts useful application data. Convert bytes to bits before comparing a file transfer with a link rating.",
+        "record": "A 25 MB file arrives in 4 seconds",
+        "meaning": "200 megabits divided by four gives 50 Mb/s of payload.",
+        "task": "80 MB in 8 seconds. Enter decimal Mb/s.",
+        "answer": "80",
+        "question": "What reduces goodput without changing nominal speed?",
+        "choices": [
+          "Retransmissions",
+          "A different host name",
+          "More free disk space"
+        ],
+        "why": "Repeated bytes consume transmission time.",
+        "tip": "Use decimal units for link ratings. A 100 Mb/s path can move at most 12.5 MB of raw data per second in that direction. Header overhead and competing traffic lower the useful rate.",
+        "solution": "80 MB × 8 bits per byte = 640 Mb. Divide by 8 seconds to obtain 80 Mb/s of application throughput."
+      },
+      {
+        "title": "Latency and jitter",
+        "intro": "Serialization, propagation, processing and queueing contribute delay. Jitter describes variation in delay. Compare distributions under load because a stable average can conceal late updates.",
+        "record": "Delays of 2, 2 and 26 ms",
+        "meaning": "A 10 ms mean conceals a 26 ms peak.",
+        "task": "Find the peak minus minimum for 5, 18 and 8 ms.",
+        "answer": "13",
+        "question": "Which observation matters most for a hard deadline?",
+        "choices": [
+          "Worst observed delay",
+          "Daily byte count",
+          "Link color"
+        ],
+        "why": "Any late sample may violate the requirement. A finite test cannot guarantee future bounds.",
+        "tip": "Measure delay from a defined point. A ping of 20 ms is a round trip and includes both directions. Halving it is an estimate that assumes similar forward and reverse delays.",
+        "solution": "Sort the samples as 5, 8, 18. Subtract 5 from 18. This 13 ms spread is one measure of variation."
+      }
+    ]
+  },
+  {
+    "name": "Number systems",
+    "story": "Decode a captured address manually. Keep each octet eight bits wide, group the bits into fours for hexadecimal and check the result by reversing the calculation. The rightmost bit is worth one.",
+    "path": [
+      "Binary",
+      "Octet",
+      "Hex pair",
+      "Address",
+      "Mask"
+    ],
+    "subtitle": "Read an octet by hand",
+    "items": [
+      {
+        "title": "Bits and bytes",
+        "intro": "A bit has two values. Eight independent bits form a byte with 256 possible patterns. Unsigned values run from zero through 255. Lowercase b denotes bits and uppercase B denotes bytes.",
+        "record": "00000000 through 11111111",
+        "meaning": "There are 256 patterns including zero.",
+        "task": "How many bits in 12 bytes?",
+        "answer": "96",
+        "question": "Largest unsigned byte?",
+        "choices": [
+          "255",
+          "256",
+          "128"
+        ],
+        "why": "Eight one bits sum to 255.",
+        "tip": "Write a row of eight boxes. Each additional box doubles the count of representable states. A 16-bit word therefore holds 65536 patterns, which matters when interpreting controller counters and rollover.",
+        "solution": "Multiply by eight because one byte contains eight bits. 12 × 8 = 96."
+      },
+      {
+        "title": "Binary to decimal",
+        "intro": "From left to right the weights in one byte are 128, 64, 32, 16, 8, 4, 2 and 1. Add a weight only when its bit is one.",
+        "record": "11000000",
+        "meaning": "128 plus 64 gives 192.",
+        "task": "Convert 10101010 to decimal.",
+        "answer": "170",
+        "question": "What is 00010001?",
+        "choices": [
+          "17",
+          "11",
+          "33"
+        ],
+        "why": "The set bits contribute 16 and 1.",
+        "tip": "Write 128, 64, 32, 16, 8, 4, 2, 1 above the eight bits. Cross out every column with a zero. For 11100000 only the first three columns survive, giving 224.",
+        "solution": "The set weights in 10101010 are 128, 32, 8 and 2. Their sum is 170."
+      },
+      {
+        "title": "Decimal to binary",
+        "intro": "Start with 128 and subtract each weight that fits the remaining value. Write one for a subtraction and zero otherwise. Preserve leading zeros when documenting an octet.",
+        "record": "73 becomes 01001001",
+        "meaning": "64 plus 8 plus 1 reproduces 73.",
+        "task": "Write 200 as eight bits.",
+        "answer": "11001000",
+        "question": "Which byte represents 15?",
+        "choices": [
+          "00001111",
+          "11110000",
+          "00010101"
+        ],
+        "why": "The four lowest weights add to 15.",
+        "tip": "For 150, subtract 128 to leave 22. Skip 64 and 32. Take 16 to leave 6. Take 4 and 2, then stop. The complete pattern is 10010110.",
+        "solution": "Subtract 128 from 200 to leave 72, then 64 to leave 8. Turn on just weights 128, 64 and 8."
+      },
+      {
+        "title": "Hexadecimal notation",
+        "intro": "Each group of four bits maps to one hexadecimal digit. A through F stand for ten through fifteen. Multiply the high digit by sixteen and add the low digit to decode a byte.",
+        "record": "A5 in hex",
+        "meaning": "10 × 16 + 5 gives 165.",
+        "task": "Convert hexadecimal FF to decimal.",
+        "answer": "255",
+        "question": "Hexadecimal for 11000000?",
+        "choices": [
+          "C0",
+          "0C",
+          "CC"
+        ],
+        "why": "1100 represents twelve, followed by a zero nibble.",
+        "tip": "Split 10111100 into 1011 and 1100. The halves equal eleven and twelve, so the byte is BC. Reverse the operation by computing 11 × 16 + 12 to obtain 188.",
+        "solution": "F represents 15. The left digit occupies the sixteens place, so FF = 15 × 16 + 15 = 255."
+      },
+      {
+        "title": "Bitwise AND",
+        "intro": "A bit survives AND only when both inputs contain a one in that position. Applying a contiguous subnet mask retains network bits and clears host bits.",
+        "record": "10101100 AND 11110000",
+        "meaning": "10100000 is 160. The low four bits are cleared.",
+        "task": "Compute 199 AND 192 in decimal.",
+        "answer": "192",
+        "question": "Which mask bit preserves the corresponding address bit?",
+        "choices": [
+          "1",
+          "0",
+          "Either"
+        ],
+        "why": "AND with one copies the input bit.",
+        "tip": "An address ending in 141 has last byte 10001101. A /26 mask ends in 11000000. The result 10000000 is 128, which identifies the beginning of the block.",
+        "solution": "199 is 11000111 and 192 is 11000000. Only the top two bits are set in both. Their weights sum to 192."
+      }
+    ]
+  },
+  {
+    "name": "IPv4 planning",
+    "story": "Allocate 192.168.16.0/24 to three groups. Reserve space for gateways and growth before allocating the biggest blocks first. A valid worksheet lists the prefix, network, first host, last host and broadcast for every LAN.",
+    "path": [
+      "Inventory",
+      "Demand",
+      "Allocation",
+      "Overlap check",
+      "Summary"
+    ],
+    "subtitle": "Prepare a defensible allocation",
+    "items": [
+      {
+        "title": "Private and public space",
+        "intro": "RFC 1918 reserves 10.0.0.0/8, 172.16.0.0/12 and 192.168.0.0/16 for private use. Independent sites may reuse them. Overlap becomes a problem when connecting those sites.",
+        "record": "172.31.4.9 versus 172.32.4.9",
+        "meaning": "Only the first belongs to the private 172 range.",
+        "task": "Last private second octet in the 172 range?",
+        "answer": "31",
+        "question": "Which is private?",
+        "choices": [
+          "10.9.0.8",
+          "172.15.1.1",
+          "192.169.1.1"
+        ],
+        "why": "The entire 10/8 block is private.",
+        "tip": "The full private 172 range runs from 172.16.0.0 to 172.31.255.255. Treat address privacy and access control separately. A private host can still be reachable from another connected zone.",
+        "solution": "The private 172.16.0.0/12 block spans sixteen second-octet values beginning at 16. The last is 16 + 16 − 1 = 31."
+      },
+      {
+        "title": "Choosing a prefix",
+        "intro": "Add infrastructure addresses to endpoint demand. Find the smallest power of two that fits this total plus network and broadcast. Subtract its exponent from 32 to find the prefix.",
+        "record": "29 panels and 1 gateway",
+        "meaning": "32 total addresses fit exactly in /27.",
+        "task": "Smallest conventional subnet for 31 hosts. Enter prefix digits.",
+        "answer": "26",
+        "question": "Usable hosts on /28?",
+        "choices": [
+          "14",
+          "16",
+          "30"
+        ],
+        "why": "Four host bits yield sixteen slots, with two reserved.",
+        "tip": "For 45 clients, two real gateways and one virtual address, demand is 48. Adding two reserved addresses gives 50. The next power of two is 64, so a /26 is sufficient.",
+        "solution": "Five host bits provide 32 addresses but only 30 conventional hosts. Six host bits give 62 hosts and leave 32 − 6 = 26 prefix bits."
+      },
+      {
+        "title": "Variable-length subnet masks",
+        "intro": "VLSM allocates different block sizes within one parent. Sort by decreasing size and start every block on a valid boundary. A free gap can be too small or misaligned for a request.",
+        "record": "100, 50 and 20 hosts",
+        "meaning": "Use .0/25, .128/26 and .192/27 in this /24.",
+        "task": "Allocate 100, 50 and 20 hosts from .0, largest first using the smallest fitting subnets. First free final octet?",
+        "answer": "224",
+        "question": "Which fits in the remaining space?",
+        "choices": [
+          "/27",
+          "/26",
+          "/25"
+        ],
+        "why": "The remaining interval .224 through .255 holds exactly 32 addresses.",
+        "tip": "Allocate .0/25 before .128/26. Starting the /26 at .160 would be a boundary error because 160 is not a multiple of 64. Recalculate the base before accepting a spreadsheet entry.",
+        "solution": "Allocate .0–127 as /25, .128–191 as /26 and .192–223 as /27. The next aligned free block starts at .224."
+      },
+      {
+        "title": "Overlap detection",
+        "intro": "Compare inclusive address intervals. Two different network labels can still overlap when one is a more specific subnet inside the other. Reserve an interval only once across routed interfaces.",
+        "record": ".64/26 and .96/27",
+        "meaning": "The second interval lies inside .64 through .127.",
+        "task": "Enter the first address of their overlap as a final octet.",
+        "answer": "96",
+        "question": "Which block is disjoint from .64/26?",
+        "choices": [
+          ".128/27",
+          ".64/28",
+          ".112/28"
+        ],
+        "why": "The larger block ends at .127.",
+        "tip": "A broader summary may intentionally cover smaller networks. The conflict arises when two independent attached LANs claim the same host addresses. Distinguish summaries from real interface assignments on your diagram.",
+        "solution": "The first range is .64 through .127. The second is .96 through .127. The later starting address is the start of their intersection."
+      },
+      {
+        "title": "Route aggregation",
+        "intro": "An exact summary covers contiguous aligned blocks with a shared binary prefix. Check both the start boundary and the count. An oversized summary can attract traffic for unreachable destinations.",
+        "record": "192.168.16.0/24 and 192.168.17.0/24",
+        "meaning": "Together they form 192.168.16.0/23.",
+        "task": "Summarize four consecutive /24 networks starting at 10.0.4.0. Enter prefix digits.",
+        "answer": "22",
+        "question": "Can .17.0/24 and .18.0/24 form one exact /23?",
+        "choices": [
+          "No",
+          "Yes",
+          "Only on Ethernet"
+        ],
+        "why": "A /23 begins on an even third octet.",
+        "tip": "Compare the third octets 00010000 and 00010001. They share seven bits after the first two bytes. That gives a 23-bit summary, and the changing low bit selects either original network.",
+        "solution": "Four is 2², so remove two bits from /24. The third octet starts at 4, a multiple of four, and the summary covers 4 through 7."
+      }
+    ]
+  },
+  {
+    "name": "IPv6 foundations",
+    "story": "A dual-stack workstation receives 2001:db8:7:20::52/64 in this documentation example. Read its prefix, identify the address scope and follow neighbor discovery before assuming that an IPv4 test also validates IPv6.",
+    "path": [
+      "Address",
+      "Scope",
+      "Router",
+      "Neighbor",
+      "Destination"
+    ],
+    "subtitle": "Bring up an IPv6 workstation",
+    "items": [
+      {
+        "title": "IPv6 notation",
+        "intro": "An IPv6 address contains eight groups of sixteen bits. Omit leading zeros inside each group. A double colon replaces one consecutive run of zero groups and may appear only once.",
+        "record": "2001:0db8:0000:0000:0000:0000:0000:0005",
+        "meaning": "The canonical short form is 2001:db8::5.",
+        "task": "Compress 2001:0db8:0000:0000:0000:0000:0000:0010.",
+        "answer": "2001:db8::10",
+        "question": "How many bits in an IPv6 address?",
+        "choices": [
+          "128",
+          "64",
+          "256"
+        ],
+        "why": "Eight hexadecimal groups each carry sixteen bits.",
+        "tip": "Expand 2001:db8::a:1 by counting four visible groups. Insert four zero groups where the double colon appears. This is why two double colons would leave the missing group count ambiguous.",
+        "solution": "Remove leading zeros in each group. Replace the five consecutive all-zero groups with a single double colon. Keep the final hexadecimal 10 intact."
+      },
+      {
+        "title": "IPv6 address scopes",
+        "intro": "Link-local addresses under fe80::/10 are scoped to one link. Global unicast addresses support routing. Unique local addresses under fc00::/7 are intended for local use. A zone identifier can distinguish interfaces sharing the same link-local address.",
+        "record": "fe80::1 on two interfaces",
+        "meaning": "Select the outgoing interface to disambiguate scope.",
+        "task": "Enter the IPv6 loopback address.",
+        "answer": "::1",
+        "question": "Which address is link-local?",
+        "choices": [
+          "fe80::a",
+          "::1",
+          "2001:db8::2"
+        ],
+        "why": "The fe80 prefix falls inside the link-local range.",
+        "tip": "An IPv6 workstation normally has several addresses. Check which source and interface the system selected. A working link-local conversation says little about availability of a route to a remote global prefix.",
+        "solution": "All but the final bit are zero. Compress the seven zero groups and retain the last 1. The address identifies the local stack."
+      },
+      {
+        "title": "IPv6 subnetting",
+        "intro": "A /64 LAN leaves 64 bits for the interface identifier. A /48 site allocation provides sixteen bits for numbering /64 LANs. Increment the fourth hexadecimal group to move between these subnets.",
+        "record": "2001:db8:7:20::/64",
+        "meaning": "The fourth group identifies subnet hexadecimal 20.",
+        "task": "How many /64 networks fit in a /56?",
+        "answer": "256",
+        "question": "Which group changes between /64s of one /48?",
+        "choices": [
+          "Fourth",
+          "Eighth",
+          "First"
+        ],
+        "why": "The site occupies three complete groups.",
+        "tip": "With a /56 allocation the first byte of the fourth group is already fixed. For 2001:db8:7:ab00::/56, the /64 subnet field runs from ab00 to abff.",
+        "solution": "There are 64 − 56 = 8 bits available for subnet selection. Eight bits produce 2⁸ distinct networks."
+      },
+      {
+        "title": "SLAAC and DHCPv6",
+        "intro": "Router advertisements announce prefixes and default-router lifetimes. With an autonomous prefix a host can form its own address. DHCPv6 can provide addresses or additional options. The default router normally comes from advertisements.",
+        "record": "Address present, no default route",
+        "meaning": "Inspect the advertisement lifetime and local route table.",
+        "task": "Enter the two-letter abbreviation for router advertisement.",
+        "answer": "RA",
+        "question": "Which mechanism lets hosts form addresses from advertised prefixes?",
+        "choices": [
+          "SLAAC",
+          "ARP",
+          "PAT"
+        ],
+        "why": "Stateless address autoconfiguration combines prefix information with an interface identifier.",
+        "tip": "A router can advertise a usable prefix while setting its own router lifetime to zero. A host may then configure a valid address yet lack a default route. Check both outcomes independently.",
+        "solution": "A host uses a router advertisement with nonzero router lifetime to learn a default router. A DHCPv6 address alone does not provide it."
+      },
+      {
+        "title": "Neighbor discovery",
+        "intro": "IPv6 uses ICMPv6 neighbor solicitations and advertisements for local resolution. A new address undergoes duplicate address detection. IPv6 multicast replaces many uses of IPv4 broadcast.",
+        "record": "Solicitation for a local target",
+        "meaning": "A neighbor advertisement can supply the requested link address.",
+        "task": "Which protocol carries neighbor discovery messages?",
+        "answer": "ICMPv6",
+        "question": "What does DAD check?",
+        "choices": [
+          "Address uniqueness",
+          "Cable length",
+          "DNS ownership"
+        ],
+        "why": "A conflicting response can indicate another node already uses the tentative address.",
+        "tip": "Neighbor solicitations often use solicited-node multicast. A solicitation during duplicate address detection can use the unspecified source :: because the tentative address has not yet been accepted.",
+        "solution": "Neighbor solicitations and advertisements are ICMPv6 message types 135 and 136. Unlike ARP, they are carried inside IP packets."
+      }
+    ]
+  },
+  {
+    "name": "IOS essentials",
+    "story": "Use simulated Cisco-style prompts to distinguish navigation from configuration. Read the prompt before each action and verify the running state after leaving configuration mode. The factory console supports a training subset on cabled switch ports.",
+    "path": [
+      "User EXEC",
+      "Privileged EXEC",
+      "Global mode",
+      "Interface mode",
+      "Verification"
+    ],
+    "subtitle": "Read an IOS session",
+    "items": [
+      {
+        "title": "Prompt and privilege",
+        "intro": "User EXEC permits basic observation. Privileged EXEC adds administrative commands. Entering configuration mode changes the command vocabulary. On production devices each transition should follow authorized access policy.",
+        "record": "SW1> followed by enable",
+        "meaning": "SW1# indicates privileged EXEC.",
+        "task": "Enter the command that changes SW1> to privileged EXEC.",
+        "answer": "enable",
+        "question": "Which prompt indicates global configuration?",
+        "choices": [
+          "SW1(config)#",
+          "SW1>",
+          "SW1#"
+        ],
+        "why": "The parenthesized context identifies configuration mode.",
+        "tip": "On the simulator switch console the initial # indicates privileged mode. Enter ? to view its supported grammar. In the guided access-port lab the prompt starts one step earlier, so enable is required.",
+        "solution": "The > prompt denotes user EXEC. After successful authorization, enable moves the session to SW1#."
+      },
+      {
+        "title": "Global configuration",
+        "intro": "The global context controls system settings and entry into more specific modes. A hostname helps operators confirm their target. Check the device identity and inventory before making a change.",
+        "record": "configure terminal",
+        "meaning": "The prompt becomes SW1(config)#.",
+        "task": "Enter the full command to begin global configuration from privileged EXEC.",
+        "answer": "configure terminal",
+        "question": "Which command names a lab switch CELL1?",
+        "choices": [
+          "hostname CELL1",
+          "interface CELL1",
+          "name-server CELL1"
+        ],
+        "why": "hostname changes the device identity displayed in the prompt.",
+        "tip": "On a lab device, enter configure terminal, choose a descriptive hostname and look for the new prompt. Configuration changes can be active immediately even if startup storage is unchanged.",
+        "solution": "At the privileged # prompt, configure terminal opens the running configuration context. Check for (config)# before continuing."
+      },
+      {
+        "title": "Interface selection",
+        "intro": "Interface commands affect the selected port. Match the logical identifier to the cabinet schedule before applying settings. A description helps future readers understand purpose without changing forwarding behavior.",
+        "record": "interface Gi0/2",
+        "meaning": "Subsequent port settings target the second Gigabit interface.",
+        "task": "Select Gi0/3 using the interface keyword and short port name.",
+        "answer": "interface Gi0/3",
+        "question": "Which command returns directly to privileged EXEC?",
+        "choices": [
+          "end",
+          "enable",
+          "description"
+        ],
+        "why": "end exits the nested configuration contexts.",
+        "tip": "Open a switch in the simulator. Run show interfaces status, enter configure terminal and select an existing interface. Compare the selected number against the connected peer before changing its access VLAN.",
+        "solution": "Select the physical interface from global configuration. The prompt becomes (config-if)# and subsequent interface commands affect that selection."
+      },
+      {
+        "title": "Running and startup state",
+        "intro": "Running configuration describes active settings. Startup configuration is loaded during an ordinary boot. An approved change should be verified before it is made persistent. Preserve a known recovery configuration separately.",
+        "record": "show running-config",
+        "meaning": "Inspect the current settings before saving.",
+        "task": "Enter the IOS command to view startup settings.",
+        "answer": "show startup-config",
+        "question": "Which operation saves active IOS settings?",
+        "choices": [
+          "copy running-config startup-config",
+          "copy startup-config running-config",
+          "show version"
+        ],
+        "why": "The source is the active configuration and the destination is startup storage.",
+        "tip": "Compare the direction of a copy operation carefully. The first name is the source. The second is the destination. The browser simulator autosaves edits and does not emulate a switch reboot.",
+        "solution": "Compare show startup-config with show running-config. A change present only in the running configuration may disappear on restart."
+      },
+      {
+        "title": "Interface status",
+        "intro": "Read administrative and operational state separately. An administratively down interface has been disabled by configuration. A down link on an enabled port points toward a different fault domain.",
+        "record": "show interfaces status",
+        "meaning": "Review port identity, status, VLAN, duplex and speed together.",
+        "task": "Enter the command that enables a selected lab interface.",
+        "answer": "no shutdown",
+        "question": "Which status indicates intentional disablement?",
+        "choices": [
+          "Administratively down",
+          "Connected",
+          "Forwarding"
+        ],
+        "why": "The configured shutdown state prevents normal operation.",
+        "tip": "A connected port can still be in the wrong VLAN. After confirming carrier, compare the access VLAN and expected peer. The simulator’s show vlan brief displays the simplified membership of cabled ports.",
+        "solution": "In interface mode, no shutdown clears the administrative shutdown. A disconnected cable or inactive peer can still leave the link down."
+      }
+    ]
+  },
+  {
+    "name": "TCP/IP services",
+    "story": "A client opens a secure report page. Separate naming, address selection, transport setup and application behavior. Compare the last successful exchange to the first failure so you can choose an appropriate diagnostic record.",
+    "path": [
+      "Resolver",
+      "IP path",
+      "TCP",
+      "TLS",
+      "HTTP"
+    ],
+    "subtitle": "Interpret one client transaction",
+    "items": [
+      {
+        "title": "TCP/IP model",
+        "intro": "The four-layer TCP/IP model groups OSI application, presentation and session functions together. Transport sits above the internet layer. The network access layer covers framing and physical delivery.",
+        "record": "HTTP over TCP over IP over Ethernet",
+        "meaning": "Each layer offers the next a different delivery service.",
+        "task": "Which TCP/IP layer handles routing?",
+        "answer": "Internet",
+        "question": "Which item belongs to transport?",
+        "choices": [
+          "UDP",
+          "Ethernet",
+          "HTTP"
+        ],
+        "why": "UDP provides port-based datagram delivery.",
+        "tip": "At the application layer, the client requests a document. TCP delivers an ordered stream to the service. IP selects a path between addresses. Ethernet delivers a frame on each local link.",
+        "solution": "TCP/IP puts IP forwarding in the Internet layer. Its closest OSI equivalent is the network layer, Layer 3."
+      },
+      {
+        "title": "DNS recursion and caching",
+        "intro": "A stub resolver asks a recursive resolver for an answer. The resolver may use cached records or follow referrals to authoritative servers. A positive answer has a time to live in seconds.",
+        "record": "Record TTL 300, elapsed 120",
+        "meaning": "An unchanged cached entry has about 180 seconds left.",
+        "task": "Seconds remaining after 45 seconds of a 120-second TTL?",
+        "answer": "75",
+        "question": "Which record returns an IPv6 address?",
+        "choices": [
+          "AAAA",
+          "A",
+          "MX"
+        ],
+        "why": "AAAA carries a 128-bit host address.",
+        "tip": "A browser and operating system may each cache results. Record which resolver answered and when. A valid old response may persist until its lifetime expires even after an authoritative change.",
+        "solution": "Subtract elapsed time from the original lifetime. 120 − 45 = 75 seconds, assuming the cache has not refreshed the entry."
+      },
+      {
+        "title": "TCP reliability",
+        "intro": "Sequence numbers identify byte positions. A cumulative acknowledgement gives the next expected byte. A receive window limits outstanding data according to receiver capacity. Retransmission can recover loss while increasing delay.",
+        "record": "Bytes 100 through 199 accepted in order",
+        "meaning": "The next expected byte is 200.",
+        "task": "First byte 500, payload length 80. Next ACK?",
+        "answer": "580",
+        "question": "What does a duplicate cumulative ACK often indicate?",
+        "choices": [
+          "A gap or reordering",
+          "A new DNS record",
+          "A cable type change"
+        ],
+        "why": "Later bytes can arrive while an earlier range is still missing.",
+        "tip": "If bytes 200 through 299 are lost and 300 through 399 arrive, a cumulative ACK can remain at 200. Selective acknowledgement can additionally report receipt of later ranges.",
+        "solution": "The 80 bytes occupy sequence numbers 500 through 579 inclusive. The cumulative acknowledgment names the next expected byte, 580."
+      },
+      {
+        "title": "TLS and HTTP",
+        "intro": "A secure web client validates the server identity and negotiates encryption before exchanging ordinary HTTPS content. An HTTP status from that origin indicates application dialogue. A certificate error occurs earlier.",
+        "record": "HTTP 404 received over HTTPS",
+        "meaning": "The service replied but the requested resource was unavailable at that path.",
+        "task": "Standard HTTPS TCP port?",
+        "answer": "443",
+        "question": "What should be checked for a certificate name mismatch?",
+        "choices": [
+          "Host name and certificate identities",
+          "Switch duplex",
+          "DHCP lease duration"
+        ],
+        "why": "Trust includes whether the presented certificate covers the requested name.",
+        "tip": "Separate a certificate warning from an HTTP status. A warning concerns the trust exchange. A 404 identifies a request the responding service could not satisfy at the specified path.",
+        "solution": "For HTTPS over TCP the conventional server port is 443. The client normally uses an ephemeral source port."
+      },
+      {
+        "title": "ICMP and path tests",
+        "intro": "Echo replies measure a round trip for one protocol. A path trace uses increasing hop limits and may receive time-exceeded responses. Intermediate routers can suppress responses even when forwarding user traffic.",
+        "record": "Hop 3 silent, destination replies",
+        "meaning": "Traffic reached the destination despite one missing diagnostic reply.",
+        "task": "Which IPv4 field limits router hops? Use the abbreviation.",
+        "answer": "TTL",
+        "question": "What does a successful echo establish?",
+        "choices": [
+          "An ICMP round trip",
+          "Valid user credentials",
+          "Working HTTPS"
+        ],
+        "why": "Application health requires its own evidence.",
+        "tip": "A router can rate-limit diagnostic responses while still forwarding traffic. Compare the final destination response and application evidence before treating a missing intermediate reply as the cause of a service outage.",
+        "solution": "Time to Live is decremented by each IPv4 router. When it expires, the packet is discarded and an ICMP Time Exceeded message may be returned."
+      }
+    ]
+  },
+  {
+    "name": "Campus switching",
+    "story": "An access cabinet feeds two distribution switches. Track where a frame is classified, where the network makes a routing decision and which addresses are reserved for managing infrastructure. Keep management reachability separate from transit traffic.",
+    "path": [
+      "Endpoint",
+      "Access",
+      "Distribution",
+      "Core",
+      "Service"
+    ],
+    "subtitle": "Check the campus design",
+    "items": [
+      {
+        "title": "Campus layers",
+        "intro": "Access connects users and devices. Distribution aggregates access links and often enforces routing policy. The core transports traffic between distribution blocks. Small sites may combine the latter two roles.",
+        "record": "Two cabinets share one distribution pair",
+        "meaning": "A distribution failure can affect both cabinets.",
+        "task": "Name the layer closest to endpoints.",
+        "answer": "Access",
+        "question": "What is a collapsed core?",
+        "choices": [
+          "Combined distribution and core",
+          "Disabled switch",
+          "Single VLAN"
+        ],
+        "why": "A smaller design combines two network roles.",
+        "tip": "Draw every endpoint that depends on each distribution device. Count failure impact by service, not only by port count. Several quiet access links may support the same critical application.",
+        "solution": "Endpoint cables terminate on the access layer. Distribution devices collect access links and can provide policy and routing boundaries."
+      },
+      {
+        "title": "Switch management SVI",
+        "intro": "A switched virtual interface gives the switch an IP presence in a VLAN. A management-only SVI does not automatically route traffic between VLANs. Its operational state generally requires an active member path.",
+        "record": "interface vlan 99",
+        "meaning": "Select the logical management interface.",
+        "task": "Select the SVI for VLAN 70 in IOS.",
+        "answer": "interface vlan 70",
+        "question": "What can keep an SVI down?",
+        "choices": [
+          "No active VLAN member",
+          "Short host name",
+          "Low DNS TTL"
+        ],
+        "why": "Autostate commonly requires a forwarding member.",
+        "tip": "On a training switch compare show ip interface brief with show vlan brief. The first reports interface state and addressing. The second helps identify whether the expected VLAN has access members.",
+        "solution": "An SVI represents a VLAN in Layer 3. Selecting VLAN 70 here does not assign any physical port to that VLAN."
+      },
+      {
+        "title": "Layer 2 management gateway",
+        "intro": "A switch without IP routing needs a default gateway to originate management traffic beyond its own subnet. Transit frames are still switched by destination MAC.",
+        "record": "ip default-gateway 10.0.99.1",
+        "meaning": "Remote management replies use the local router.",
+        "task": "Set the management gateway to 10.4.0.1 using ip default-gateway.",
+        "answer": "ip default-gateway 10.4.0.1",
+        "question": "Which traffic uses this setting?",
+        "choices": [
+          "Switch management replies",
+          "All local broadcasts",
+          "Every bridged frame"
+        ],
+        "why": "The switch acts as an IP host for management.",
+        "tip": "When a switch can reach a local management station but fails to reply remotely, check its management mask and gateway. Client applications may remain healthy because their frames use a different gateway.",
+        "solution": "On a Layer 2 switch with IP routing disabled, the management stack needs a reachable next hop on its own subnet to contact remote administrators."
+      },
+      {
+        "title": "Duplex and negotiation",
+        "intro": "Full duplex permits simultaneous transmission and reception. Mismatched duplex on older Ethernet links can cause severe errors under load. Compare operational values on both peers, including negotiated speed.",
+        "record": "One peer reports half duplex, one full",
+        "meaning": "Investigate the mismatch before tuning application timers.",
+        "task": "Name the duplex mode allowing simultaneous send and receive.",
+        "answer": "full",
+        "question": "What is typical on compatible copper peers?",
+        "choices": [
+          "Auto-negotiation on both",
+          "Force one peer only",
+          "Half duplex everywhere"
+        ],
+        "why": "Consistent negotiation avoids conflicting assumptions.",
+        "tip": "Negotiation errors may become visible only under traffic. Compare the two ends at the same time and distinguish a configured preference from the speed and duplex actually in use.",
+        "solution": "In full duplex each peer can transmit and receive at the same time. Check both ends for compatible negotiation settings."
+      },
+      {
+        "title": "Power over Ethernet",
+        "intro": "PoE supplies power over compatible Ethernet cabling. Check the per-port standard and total switch power budget. Include startup demand, reserve and the reduced budget after a supply failure.",
+        "record": "Eight devices at 12 W allocated each",
+        "meaning": "96 W is committed before adding reserve.",
+        "task": "Ten 15 W allocations require how many watts?",
+        "answer": "150",
+        "question": "Why can a new AP remain off?",
+        "choices": [
+          "Total PoE budget exhausted",
+          "Long VLAN name",
+          "Missing DNS alias"
+        ],
+        "why": "The switch may decline power despite free data ports.",
+        "tip": "A 120 W supply with 96 W already committed has 24 W left. If the design reserves 20 W, only 4 W is available for another device. Verify output capacity after a power supply failure.",
+        "solution": "10 × 15 W = 150 W of allocation. Compare this with the available PoE budget under the intended power failure condition."
+      }
+    ]
+  },
+  {
+    "name": "EtherChannel & LACP",
+    "story": "Two parallel 1 Gb/s uplinks should act as one logical connection. Follow the two peers from negotiation through membership and traffic selection. Verify capacity after losing one member as well as the steady operating state.",
+    "path": [
+      "Member 1",
+      "Member 2",
+      "LACP",
+      "Port-channel",
+      "Traffic"
+    ],
+    "subtitle": "Validate an aggregated uplink",
+    "items": [
+      {
+        "title": "Link aggregation",
+        "intro": "An EtherChannel combines compatible physical ports into a logical interface. Spanning tree sees one logical path when members bundle correctly. Capacity across multiple flows can increase while any one member still has its own line rate.",
+        "record": "Two 1 Gb/s members",
+        "meaning": "Nominal aggregate is 2 Gb/s in each direction.",
+        "task": "Four 1 Gb/s members give how many aggregate Gb/s?",
+        "answer": "4",
+        "question": "What does STP normally see?",
+        "choices": [
+          "One logical link",
+          "Four separate loops",
+          "A routed tunnel"
+        ],
+        "why": "Bundled members present a logical forwarding interface.",
+        "tip": "A port-channel is a logical interface. In a compatible IOS lab, review both show etherchannel summary and the logical interface counters. A green cable indicator proves neither successful negotiation nor balanced utilization.",
+        "solution": "Add member capacities per direction. 4 × 1 Gb/s is 4 Gb/s aggregate. A single hashed flow can still use just one member."
+      },
+      {
+        "title": "LACP modes",
+        "intro": "Link Aggregation Control Protocol negotiates membership. Active initiates messages. Passive responds. Two passive ends wait indefinitely. Static bundling does not negotiate peer identity.",
+        "record": "channel-group 1 mode active",
+        "meaning": "An active peer can negotiate with a passive peer.",
+        "task": "Enter the mode needed opposite a passive LACP peer.",
+        "answer": "active",
+        "question": "Which pairing fails to initiate?",
+        "choices": [
+          "Passive and passive",
+          "Active and passive",
+          "Active and active"
+        ],
+        "why": "At least one peer must initiate LACP.",
+        "tip": "For an approved lab, select the intended member range and assign channel-group 1 mode active. A peer can be active or passive. Check negotiation before counting the members as redundant capacity.",
+        "solution": "A passive peer waits for the other end to initiate LACP. With both ends passive neither initiates negotiation."
+      },
+      {
+        "title": "Member consistency",
+        "intro": "Switches check compatible speed, duplex and switching parameters. A mismatched trunk or access assignment can suspend a member. Review the intended logical configuration and each physical interface.",
+        "record": "Gi0/1 trunk, Gi0/2 access",
+        "meaning": "The candidate ports disagree about frame handling.",
+        "task": "For two tagged VLANs, enter the required port mode.",
+        "answer": "trunk",
+        "question": "What should match across members?",
+        "choices": [
+          "Switchport settings",
+          "MAC addresses",
+          "Interface descriptions"
+        ],
+        "why": "Operational parameters must support one logical service.",
+        "tip": "Document VLAN lists, native VLAN behavior, speed and channel identity before joining interfaces. A member that is suspended may have a live carrier, so review the reason reported by the switch.",
+        "solution": "A trunk carries several tagged VLANs. Check the logical port-channel and both peers for the same permitted VLAN set."
+      },
+      {
+        "title": "Hash distribution",
+        "intro": "A switch selects a member using configured address or transport fields. Keeping a conversation on one member reduces reordering. A small number of heavy flows may leave other links idle.",
+        "record": "Single flow on a 1 Gb/s member",
+        "meaning": "Even a four-link bundle can constrain that flow to one link.",
+        "task": "Enter the single-member ceiling in Mb/s for 1 Gb/s.",
+        "answer": "1000",
+        "question": "What can improve distribution?",
+        "choices": [
+          "More diverse hash inputs",
+          "Identical traffic tuples",
+          "One large flow"
+        ],
+        "why": "Additional distinguishing fields can distribute independent conversations.",
+        "tip": "A group of clients contacting the same server may distribute poorly when only the server address contributes to the hash. Inspect member byte counts during a representative mix of flows.",
+        "solution": "A 1 Gb/s link carries 1000 decimal Mb/s. A typical flow hash keeps that flow on one member to preserve ordering."
+      },
+      {
+        "title": "Bundle verification",
+        "intro": "Review the logical channel and physical member flags together. On common IOS output P indicates a bundled member. Check counters and application recovery during an approved isolated failover exercise.",
+        "record": "show etherchannel summary",
+        "meaning": "A suspended member should be excluded from usable capacity.",
+        "task": "Three active 1 Gb/s members lose one. Remaining Gb/s?",
+        "answer": "2",
+        "question": "What confirms membership?",
+        "choices": [
+          "Bundled member flag",
+          "Link LED alone",
+          "DNS response"
+        ],
+        "why": "An electrically active port can still be outside the channel.",
+        "tip": "With one member removed from a two-link bundle the logical interface can stay up. A surviving link may still overload. Compare queue drops and application performance against the new capacity.",
+        "solution": "Three members minus one failed member leaves two. With no minimum-link restriction, 2 × 1 Gb/s remains available."
+      }
+    ]
+  },
+  {
+    "name": "Inter-VLAN designs",
+    "story": "A site separates users and servers into VLANs 10 and 20. Compare an external router with a multilayer switch, then decide where each policy should be enforced. The examples use simplified IOS syntax.",
+    "path": [
+      "Host",
+      "Access port",
+      "Trunk",
+      "Gateway",
+      "Server"
+    ],
+    "subtitle": "Route between two VLANs",
+    "items": [
+      {
+        "title": "Router on a stick",
+        "intro": "A physical router interface can carry multiple tagged VLANs through logical subinterfaces. Each subinterface terminates one subnet. Both directions share the trunk capacity.",
+        "record": "interface Gi0/0.20",
+        "meaning": "The suffix is a convention. The encapsulation command binds the actual tag.",
+        "task": "Select subinterface 10 of Gi0/0 using interface.",
+        "answer": "interface Gi0/0.10",
+        "question": "Which setting selects VLAN 20?",
+        "choices": [
+          "encapsulation dot1Q 20",
+          "description 20",
+          "hostname 20"
+        ],
+        "why": "The tag is chosen by encapsulation.",
+        "tip": "In a training configuration, interface Gi0/0.20 selects a logical interface. The next line encapsulation dot1Q 20 binds it to tagged frames. The physical parent and switch trunk must also be operational.",
+        "solution": "The suffix .10 selects a logical subinterface. A separate encapsulation dot1Q 10 command associates it with VLAN 10."
+      },
+      {
+        "title": "Tagged gateway addresses",
+        "intro": "The gateway address belongs to the attached VLAN subnet. Configure a unique usable IP on each logical interface and compare it to the endpoint mask. A tag mismatch prevents local ARP delivery.",
+        "record": "ip address 10.0.20.1 255.255.255.0",
+        "meaning": "VLAN 20 clients can use .1 as their first hop.",
+        "task": "First usable IP on 10.0.30.64/26?",
+        "answer": "10.0.30.65",
+        "question": "Which is invalid on that LAN?",
+        "choices": [
+          "10.0.30.127",
+          "10.0.30.70",
+          "10.0.30.100"
+        ],
+        "why": ".127 is the directed broadcast.",
+        "tip": "A /27 address ending in .33 belongs to the .32 block. Clients in .1 through .30 cannot use it as their ordinary local next hop. Compare the mask before changing tags.",
+        "solution": "A /26 spans 64 addresses. This block runs from .64 through .127. Skip network .64 to reach host .65."
+      },
+      {
+        "title": "Multilayer switches",
+        "intro": "A capable switch can forward IP packets between active SVIs when routing is enabled. Each routed VLAN installs a connected route. A central firewall may be bypassed if hosts use a different local gateway.",
+        "record": "ip routing",
+        "meaning": "A multilayer switch can route between configured interfaces.",
+        "task": "Enter the IOS global command to enable IPv4 routing.",
+        "answer": "ip routing",
+        "question": "Which device makes the forwarding decision?",
+        "choices": [
+          "Selected gateway",
+          "Passive patch panel",
+          "DNS server"
+        ],
+        "why": "The host delivers off-link frames to its gateway.",
+        "tip": "Before enabling inter-VLAN routing on a multilayer switch, determine where filtering will occur. Two locally connected SVIs can exchange traffic without reaching an upstream firewall relied upon by the original drawing.",
+        "solution": "On a supported multilayer switch this global command enables IPv4 forwarding between operational Layer 3 interfaces. Check the connected routes afterward."
+      },
+      {
+        "title": "Routed switch ports",
+        "intro": "A routed Ethernet port terminates an IP link directly instead of belonging to a switched VLAN. Supported multilayer platforms use a routing interface between distribution devices.",
+        "record": "no switchport",
+        "meaning": "The interface changes from layer 2 switching to routed operation.",
+        "task": "Enter the command to create a routed port on supported IOS switches.",
+        "answer": "no switchport",
+        "question": "What belongs on the routed interface?",
+        "choices": [
+          "A link IP address",
+          "An access VLAN",
+          "A native VLAN list"
+        ],
+        "why": "The interface participates directly in a routed subnet.",
+        "tip": "A routed port with a point-to-point subnet replaces a switched connection. Check the IP at both ends, confirm the neighbor relationship and verify that the intended routes use this link.",
+        "solution": "On supported hardware this interface command removes Layer 2 switching from that port. The port can then have its own routed address."
+      },
+      {
+        "title": "Gateway redundancy",
+        "intro": "First-hop redundancy gives hosts a stable virtual gateway while routers coordinate ownership. HSRP uses active and standby roles. Upstream health tracking matters because an active gateway can lose external connectivity.",
+        "record": "Virtual .1, real .2 and .3",
+        "meaning": "Clients use the virtual address through a role change.",
+        "task": "Virtual router 10.3.0.254. Enter the client gateway.",
+        "answer": "10.3.0.254",
+        "question": "Who normally serves the virtual gateway in HSRP?",
+        "choices": [
+          "Active router",
+          "Both independent DHCP clients",
+          "DNS cache"
+        ],
+        "why": "The active router forwards traffic for the virtual identity.",
+        "tip": "An active gateway may still answer locally when its upstream path has failed. A failover design should cover that condition as well as complete loss of the active device.",
+        "solution": "The virtual address follows the active gateway. Point clients at that shared address so they can keep their gateway setting during a role change."
+      }
+    ]
+  },
+  {
+    "name": "Static routing",
+    "story": "Use the Static routing preset in Simulator. Inspect both gateways, trace a request and compare the reverse lookup. A point-to-point transit neighbor represents a directly reachable next hop in this model.",
+    "path": [
+      "PC",
+      "R1",
+      "Transit",
+      "R2",
+      "SCADA"
+    ],
+    "subtitle": "Exercise the static route preset",
+    "items": [
+      {
+        "title": "Connected routes",
+        "intro": "An operational addressed interface normally installs a connected network and a local host route. The former reaches attached neighbors. The latter represents traffic terminating on the router itself.",
+        "record": "C 10.7.20.0/27 and L 10.7.20.1/32",
+        "meaning": "The network and the router address have different purposes.",
+        "task": "Enter the local route prefix length for one IPv4 address.",
+        "answer": "32",
+        "question": "What does C denote?",
+        "choices": [
+          "Connected",
+          "Cached DNS",
+          "Candidate default"
+        ],
+        "why": "The network is directly attached.",
+        "tip": "Open R1 in Static routing. The PC network is attached through VLAN 20, so forwarding to that LAN requires no additional neighbor router. Compare the installed prefix with the PC address.",
+        "solution": "An exact local IPv4 address fixes all 32 bits. The connected subnet route covers neighboring hosts separately."
+      },
+      {
+        "title": "Next-hop routes",
+        "intro": "A static route names a destination network and an immediate neighbor or appropriate exit interface. Confirm that the neighbor is reachable and that the destination is a network boundary.",
+        "record": "ip route 10.7.30.0 255.255.255.224 192.0.2.2",
+        "meaning": "Traffic for the remote /27 goes to the adjacent router.",
+        "task": "Enter the destination CIDR in this route.",
+        "answer": "10.7.30.0/27",
+        "question": "Which field identifies the next router?",
+        "choices": [
+          "192.0.2.2",
+          "255.255.255.224",
+          "10.7.30.0"
+        ],
+        "why": "The final address names the next hop.",
+        "tip": "A route toward a network beyond R2 should point to R2 on the directly connected transit link. In the builder the neighbor name stands in for a point-to-point next-hop address.",
+        "solution": "The first address is the destination network. The mask 255.255.255.224 has 24 + 3 set bits. The final IPv4 address is the next hop."
+      },
+      {
+        "title": "Default routes",
+        "intro": "A zero-length prefix matches every address. It is useful on a stub router with a single upstream path. More specific installed routes take priority regardless of the default’s metric.",
+        "record": "ip route 0.0.0.0 0.0.0.0 192.0.2.1",
+        "meaning": "Unmatched traffic uses the upstream neighbor.",
+        "task": "Enter the IPv4 default route in CIDR notation.",
+        "answer": "0.0.0.0/0",
+        "question": "Which wins for a matching local LAN?",
+        "choices": [
+          "Connected /24",
+          "Default /0",
+          "Neither"
+        ],
+        "why": "The /24 matches more destination bits.",
+        "tip": "A default route on each of two routers pointing at the other can create a loop for an unknown network. Draw the last-resort direction and identify where unmatched traffic should terminate.",
+        "solution": "The all-zero address with zero required prefix bits matches every IPv4 destination. A more specific matching route wins."
+      },
+      {
+        "title": "Floating static routes",
+        "intro": "A backup static route can use a greater administrative distance than the preferred source for the same prefix. IOS normally prefers lower distance. A reachable next hop alone cannot prove end-to-end service.",
+        "record": "OSPF distance 110, backup static 150",
+        "meaning": "The backup becomes eligible when the preferred route disappears.",
+        "task": "Which distance wins for the same prefix, 90 or 120?",
+        "answer": "90",
+        "question": "Which can back up OSPF?",
+        "choices": [
+          "Static distance 200",
+          "Static distance 1",
+          "Static distance 5"
+        ],
+        "why": "A higher distance makes the static route less preferred.",
+        "tip": "A high-distance route for a narrower prefix still wins over a matching broader prefix during forwarding. Compare administrative distance only after confirming that the candidate network and mask are identical.",
+        "solution": "For competing eligible sources of the same prefix, a lower administrative distance is preferred. The value 120 can act as a backup."
+      },
+      {
+        "title": "IPv6 static routes",
+        "intro": "An IPv6 route uses a prefix length. A link-local next hop must be associated with the correct interface because the same address may exist on separate links.",
+        "record": "ipv6 route ::/0 Gi0/0 fe80::1",
+        "meaning": "The interface identifies the next hop’s link.",
+        "task": "Enter the IPv6 default prefix.",
+        "answer": "::/0",
+        "question": "Why include Gi0/0?",
+        "choices": [
+          "Link-local scope",
+          "Larger MTU",
+          "VLAN translation"
+        ],
+        "why": "An interface disambiguates a link-local neighbor.",
+        "tip": "The same fe80::1 can occur on separate links. An IPv6 route with a link-local next hop needs the intended interface. The factory builder models IPv4, so use this example as a route-table exercise.",
+        "solution": "The double colon abbreviates all zero bits and /0 requires zero matching bits. The next hop is specified separately."
+      }
+    ]
+  },
+  {
+    "name": "LAN services",
+    "story": "A maintenance laptop moves between two access switches. Follow address assignment across a relay, then check how a managed switch associates the address with the physical port. Interpret only the documented lab records.",
+    "path": [
+      "Client",
+      "Port",
+      "Relay",
+      "Server",
+      "Lease"
+    ],
+    "subtitle": "Audit a dynamic address assignment",
+    "items": [
+      {
+        "title": "DHCP pools",
+        "intro": "A scope defines eligible addresses and options. Reserve infrastructure addresses outside dynamic assignments. Count concurrent leases, including temporary clients that may leave before their leases expire.",
+        "record": "10.4.0.100 through .159",
+        "meaning": "Inclusive endpoints yield sixty leases.",
+        "task": "Count leases from .50 through .89.",
+        "answer": "40",
+        "question": "What prevents infrastructure overlap?",
+        "choices": [
+          "Exclude fixed addresses",
+          "Shorten the DNS name",
+          "Change the time zone"
+        ],
+        "why": "Exclusions keep dynamic allocation away from fixed assignments.",
+        "tip": "A lease consumes an address for its lifetime even if a laptop leaves abruptly. Count peak occupancy plus devices still holding leases. Compare this figure with the usable pool after reservations.",
+        "solution": "Count both endpoints of the inclusive range. 89 − 50 + 1 = 40 addresses before reservations."
+      },
+      {
+        "title": "DHCP relay",
+        "intro": "A router normally stops local broadcasts. A relay receives discovery messages and forwards the relevant request to the designated server. The relay address helps the server select the client subnet.",
+        "record": "ip helper-address 10.0.8.9",
+        "meaning": "Place the relay function on the client-facing gateway in this example.",
+        "task": "Enter the destination server address shown.",
+        "answer": "10.0.8.9",
+        "question": "Where does client discovery originate?",
+        "choices": [
+          "Client VLAN",
+          "Remote server VLAN",
+          "Core loopback"
+        ],
+        "why": "Initial client broadcasts are link-local in scope.",
+        "tip": "A relay receives the client broadcast on its own VLAN interface and sends a request toward the server. Its relay information helps the server choose a matching pool and return the response.",
+        "solution": "The argument following ip helper-address names the destination server. The relay also supplies information about the client subnet."
+      },
+      {
+        "title": "Lease renewal",
+        "intro": "Clients normally attempt renewal before expiry. At T1 the client tries the original server. At T2 it can seek another server. Explicit server timers override the common half and seven-eighths defaults.",
+        "record": "Eight-hour lease with default timers",
+        "meaning": "Renew after four hours and rebind after seven.",
+        "task": "Default T1 in hours for a 12-hour lease?",
+        "answer": "6",
+        "question": "What happens at lease expiry without renewal?",
+        "choices": [
+          "Stop using the leased address",
+          "Keep it permanently",
+          "Become a DNS server"
+        ],
+        "why": "The lease no longer grants use of the address.",
+        "tip": "A client can continue using its current lease during renewal attempts before expiry. A temporary server outage may therefore be noticed first by newly attached devices, followed by existing clients later.",
+        "solution": "With default timers renewal starts at half of the lease. 12 hours × 0.5 = 6 hours from assignment."
+      },
+      {
+        "title": "DHCP snooping",
+        "intro": "A managed access switch can restrict server responses to approved paths and learn bindings for dynamic clients. Plan the trust boundary from the server and relay design. Verify static devices separately.",
+        "record": "Binding for client A on VLAN 20 port 4",
+        "meaning": "The table associates MAC, IP, VLAN and interface.",
+        "task": "Enter the VLAN recorded for client A.",
+        "answer": "20",
+        "question": "Which record supports dynamic client validation?",
+        "choices": [
+          "Lease binding",
+          "Device color",
+          "HTTP cookie"
+        ],
+        "why": "A binding associates the address with its learned attachment.",
+        "tip": "Review trust on the actual server-facing delivery path. A legitimate response arriving through an untrusted port can be discarded even when the address server is operating normally.",
+        "solution": "Read the VLAN field separately from the port field. Port 4 is the physical attachment and 20 identifies the broadcast domain."
+      },
+      {
+        "title": "ARP validation",
+        "intro": "Dynamic ARP Inspection checks ARP messages against trusted address information. Static PLCs may lack a DHCP binding. Document approved static mappings before staging enforcement on an isolated segment.",
+        "record": "A static panel has no lease record",
+        "meaning": "Validate its inventory mapping and supported static policy.",
+        "task": "What address resolution protocol is being checked?",
+        "answer": "ARP",
+        "question": "What needs separate planning?",
+        "choices": [
+          "Static endpoints",
+          "DNS labels",
+          "Clock display"
+        ],
+        "why": "A static assignment may never populate a dynamic lease table.",
+        "tip": "Before enabling validation, compare every fixed endpoint in the inventory with supported binding mechanisms. Use representative equipment and approved recovery procedures because an incomplete policy can interrupt valid communication.",
+        "solution": "Dynamic ARP inspection validates IPv4 address-to-MAC claims. Static devices may need an explicitly approved binding."
+      }
+    ]
+  },
+  {
+    "name": "Wireless fundamentals",
+    "story": "Two warehouse access points serve moving tablets. Separate the radio link from wired backhaul. Compare signal, noise, airtime and channel overlap at the same place and time before changing the design.",
+    "path": [
+      "Tablet",
+      "Radio",
+      "AP",
+      "Uplink",
+      "Application"
+    ],
+    "subtitle": "Measure the wireless path",
+    "items": [
+      {
+        "title": "RF bands",
+        "intro": "A radio band contains channels. Lower frequencies generally experience less free-space loss at the same distance. Available channels and power limits depend on region, client capability and local rules.",
+        "record": "A legacy sensor supports only 2.4 GHz",
+        "meaning": "A 5 GHz-only service cannot associate that sensor.",
+        "task": "Enter its required band in GHz as a number.",
+        "answer": "2.4",
+        "question": "What must both peers support?",
+        "choices": [
+          "A common band",
+          "Identical Ethernet MACs",
+          "Identical transmit power"
+        ],
+        "why": "Communication requires compatible radio capabilities.",
+        "tip": "Inventory client capabilities separately from access point features. A dual-band access point may advertise a particular service on only one band. Check the configured service and local regulatory domain.",
+        "solution": "The device only has a 2.4 GHz radio. An identical SSID on another band cannot add radio support."
+      },
+      {
+        "title": "Signal and noise",
+        "intro": "Received signal power in dBm is logarithmic. Subtract the noise level in dBm from signal level in dBm to estimate signal-to-noise ratio in dB. Higher values generally help reception.",
+        "record": "Signal −62 dBm, noise −92 dBm",
+        "meaning": "The difference is 30 dB.",
+        "task": "Signal −68 and noise −90. Enter SNR in dB.",
+        "answer": "22",
+        "question": "Which is a stronger received signal?",
+        "choices": [
+          "−55 dBm",
+          "−75 dBm",
+          "−85 dBm"
+        ],
+        "why": "Less negative power is stronger.",
+        "tip": "At a fixed signal of −65 dBm, a noise rise from −95 to −80 dBm reduces the margin from 30 to 15 dB. Link quality can deteriorate while signal strength appears unchanged.",
+        "solution": "Subtract noise from signal. −68 − (−90) = 22 dB. The difference between two dBm levels is expressed in dB."
+      },
+      {
+        "title": "Channel planning",
+        "intro": "Overlapping channels compete for spectrum. In common US 2.4 GHz plans, 20 MHz channels 1, 6 and 11 are used for separation. Wider channels consume more spectrum and reduce reuse options.",
+        "record": "Adjacent APs on channels 1 and 6",
+        "meaning": "Use a locally permitted non-overlapping choice for a third nearby cell.",
+        "task": "Complete the US 1, 6, __ plan.",
+        "answer": "11",
+        "question": "What can narrower channels improve?",
+        "choices": [
+          "Frequency reuse",
+          "Cable reach",
+          "VLAN count"
+        ],
+        "why": "More separate channels can fit in the available spectrum.",
+        "tip": "Channels reused in nearby cells share airtime. Look at occupancy and neighboring APs at operating height. A map of channel numbers alone cannot reveal intermittent interference from moving equipment.",
+        "solution": "For conventional 20 MHz operation in the US 2.4 GHz band, channels 1, 6 and 11 are a common non-overlapping plan."
+      },
+      {
+        "title": "Shared airtime",
+        "intro": "Stations on a channel contend for transmission opportunities. Slow transmissions occupy the medium longer. Retries and management frames consume additional airtime, so advertised PHY rate exceeds useful throughput.",
+        "record": "One station uses 30%, another 45%",
+        "meaning": "Only 25% remains before other overhead in this simplified budget.",
+        "task": "Two clients use 20% each. Remaining percentage?",
+        "answer": "60",
+        "question": "Which consumes extra airtime?",
+        "choices": [
+          "Repeated frames",
+          "Shorter device names",
+          "Static IP configuration"
+        ],
+        "why": "Every retransmission uses another opportunity.",
+        "tip": "A low-rate client can dominate airtime without producing many payload bytes. Compare channel utilization, retransmission rate and client capabilities before attributing delays to the wired uplink.",
+        "solution": "Start with 100% of the channel time and subtract 20% twice. This simplified 60% balance ignores other traffic and overhead."
+      },
+      {
+        "title": "Roaming",
+        "intro": "A moving station typically chooses when to roam. A shared SSID, compatible authentication and sufficient RF overlap support continuity. Measure interruption at the application during a realistic walking route.",
+        "record": "Last good reply 100 ms, next 370 ms",
+        "meaning": "The observed service gap is 270 ms.",
+        "task": "Gap from 55 to 180 ms?",
+        "answer": "125",
+        "question": "What establishes usable roaming?",
+        "choices": [
+          "Measured session continuity",
+          "AP count alone",
+          "Permanent full bars at one desk"
+        ],
+        "why": "The application must survive movement across cells.",
+        "tip": "Measure a real application transaction while walking the intended route. Record the old and new serving radios, authentication time and longest gap. Repeat the test with moving stock and operating machinery.",
+        "solution": "Subtract the last successful timestamp from the next one. 180 − 55 = 125 ms. Compare that gap with the application tolerance."
+      }
+    ]
+  },
+  {
+    "name": "WLAN deployment",
+    "story": "Build a logical service for staff tablets. Verify each boundary from the advertised network through authentication to the assigned client VLAN. An associated client can still fail to obtain an address or reach its service.",
+    "path": [
+      "SSID",
+      "Identity",
+      "Controller",
+      "VLAN",
+      "Gateway"
+    ],
+    "subtitle": "Commission a wireless service",
+    "items": [
+      {
+        "title": "SSID and BSSID",
+        "intro": "An SSID is the network name users select. A BSSID identifies a particular basic service set, commonly by a radio-associated MAC address. Several access points may advertise one name.",
+        "record": "Warehouse appears under three BSSIDs",
+        "meaning": "The name alone cannot identify the serving radio.",
+        "task": "Enter the identifier distinguishing individual basic service sets.",
+        "answer": "BSSID",
+        "question": "What can stay constant during roaming?",
+        "choices": [
+          "SSID",
+          "Serving BSSID",
+          "Physical radio"
+        ],
+        "why": "Several radios can offer the same named service.",
+        "tip": "A scan may display one network name even when it can hear several radios. Match the current BSSID to the AP inventory before attributing poor service to a particular coverage cell.",
+        "solution": "The SSID is the shared name. Each basic service set has a BSSID, usually a MAC address associated with a radio and service."
+      },
+      {
+        "title": "Controllers and CAPWAP",
+        "intro": "A wireless controller coordinates access point configuration. CAPWAP provides control and optional tunneled client data. Local switching can keep client traffic near the access point while management remains central.",
+        "record": "Control UDP 5246, data UDP 5247",
+        "meaning": "An AP can join while a separate tunneled data path has issues.",
+        "task": "Enter the control port number.",
+        "answer": "5246",
+        "question": "Which design can keep user frames local?",
+        "choices": [
+          "Local switching",
+          "Mandatory central tunneling",
+          "No wired uplink"
+        ],
+        "why": "Forwarding mode determines where traffic exits.",
+        "tip": "In central switching, inspect the controller-side client network. With local switching, inspect the AP’s wired uplink. The same SSID can depend on different VLAN paths at different sites.",
+        "solution": "CAPWAP uses UDP 5246 for control and UDP 5247 for data. Read the control entry when investigating AP registration."
+      },
+      {
+        "title": "WPA security",
+        "intro": "WPA3-Personal uses SAE for password-based authentication. Enterprise deployments commonly use 802.1X with a backend identity service. Verify client support and certificate validation before a phased migration.",
+        "record": "Managed tablets have individual credentials",
+        "meaning": "Enterprise authentication supports individual identity lifecycle.",
+        "task": "Enter the WPA3-Personal authentication abbreviation.",
+        "answer": "SAE",
+        "question": "What enables per-user revocation?",
+        "choices": [
+          "Enterprise identities",
+          "One shared passphrase",
+          "An SSID change"
+        ],
+        "why": "Individual identities can be withdrawn independently.",
+        "tip": "A managed fleet may support individual certificates while older sensors cannot. Document compatible services and approved separation rather than lowering protection across the entire wireless deployment.",
+        "solution": "Simultaneous Authentication of Equals is the password-based exchange used by WPA3-Personal. Enterprise authentication uses a different design."
+      },
+      {
+        "title": "802.1X roles",
+        "intro": "The supplicant requests access. The authenticator controls the access port. A backend server typically evaluates credentials over RADIUS. With EAP-TLS, trust and certificate lifetimes must be maintained.",
+        "record": "Tablet, access point, RADIUS server",
+        "meaning": "The AP mediates the authentication exchange.",
+        "task": "Name the client role in 802.1X.",
+        "answer": "supplicant",
+        "question": "Which system evaluates backend policy?",
+        "choices": [
+          "Authentication server",
+          "Patch panel",
+          "DNS cache"
+        ],
+        "why": "The backend returns an access decision.",
+        "tip": "A certificate-based exchange depends on trusted issuers and clocks at the participating devices. Check the recorded rejection reason. A successful radio association can occur before network authorization.",
+        "solution": "The tablet requests access as the supplicant. The access infrastructure is the authenticator and the backend checks identity."
+      },
+      {
+        "title": "Wireless VLAN mapping",
+        "intro": "Map a wireless service to its intended client network. Validate tagging at the actual data breakout point. A successful association can precede DHCP failure when the selected VLAN has no usable path.",
+        "record": "Staff SSID maps to VLAN 35 but uplink carries 30 only",
+        "meaning": "Compare the local breakout trunk with the intended client assignment.",
+        "task": "Enter the missing staff VLAN ID.",
+        "answer": "35",
+        "question": "What follows successful authentication for a dynamic IPv4 client?",
+        "choices": [
+          "Address acquisition",
+          "Radio replacement",
+          "Root election"
+        ],
+        "why": "The station still needs valid IP settings.",
+        "tip": "Trace the client from the SSID to its selected role, VLAN, DHCP scope and gateway. Compare the result with a working client of the same role before changing shared infrastructure.",
+        "solution": "Compare the staff assignment of VLAN 35 with the link list containing only 30. An authenticated station can still lack a path for DHCP."
+      }
+    ]
+  },
+  {
+    "name": "Single-area OSPF",
+    "story": "Open OSPF failover in the simulator. The R1–R2 link costs 10 and the path through R3 costs 20. The model recomputes stable paths immediately. The control exchanges in this case explain how real routers reach that state.",
+    "path": [
+      "Hello",
+      "Neighbors",
+      "Database",
+      "SPF",
+      "Route"
+    ],
+    "subtitle": "Observe OSPF in area zero",
+    "items": [
+      {
+        "title": "Link-state routing",
+        "intro": "Open Shortest Path First distributes descriptions of local links. Routers within an area build a consistent topology database and independently calculate shortest paths from their own position. A topology entry need not become an installed route.",
+        "record": "R1 knows direct and indirect paths to R2",
+        "meaning": "The database can represent both while forwarding selects the lowest total cost.",
+        "task": "Enter the backbone area number.",
+        "answer": "0",
+        "question": "What does a link-state advertisement describe?",
+        "choices": [
+          "Topology information",
+          "An application password",
+          "A DHCP lease"
+        ],
+        "why": "Routers exchange topology information before computing routes.",
+        "tip": "In the OSPF preset select R1 and compare its connected LAN with the remote /27 via R2. Disable the direct transit link and observe the same destination learned through R3.",
+        "solution": "Area 0 is the OSPF backbone. A single-area deployment conventionally starts there and it can also be written 0.0.0.0."
+      },
+      {
+        "title": "Router IDs",
+        "intro": "A router ID is a 32-bit identifier written in dotted decimal. It must be unique in the routing domain. Configure stable IDs in the design so identity remains predictable across interface changes.",
+        "record": "router-id 1.1.1.1",
+        "meaning": "The value identifies a router independently of its transit address.",
+        "task": "How many bits are in an OSPF router ID?",
+        "answer": "32",
+        "question": "Which condition causes an identity conflict?",
+        "choices": [
+          "Duplicate router IDs",
+          "Different process numbers",
+          "Different host names"
+        ],
+        "why": "The process number is locally significant. Router IDs must be unique.",
+        "tip": "In an isolated IOS example, router ospf 10 selects a local process and router-id 1.1.1.1 sets its identity. A neighboring process can have a different process number. Document identities on the drawing.",
+        "solution": "The identifier is written as four decimal octets. Four groups of eight bits give 32 bits. It must be unique in the routing domain."
+      },
+      {
+        "title": "Neighbor formation",
+        "intro": "Hello messages discover peers and confirm compatible settings. Compare area, timers, network type and authentication. A passive interface can advertise a connected LAN without attempting to form neighbors on it.",
+        "record": "Hello 10 s and dead 40 s versus 5 s and 20 s",
+        "meaning": "The peers disagree on timers.",
+        "task": "Peer A uses a 40-second dead interval. Enter the matching seconds on B.",
+        "answer": "40",
+        "question": "Which parameter must agree on a shared link?",
+        "choices": [
+          "Area ID",
+          "Local process ID",
+          "Router ID"
+        ],
+        "why": "The same link must belong to a compatible area. Router IDs should differ.",
+        "tip": "Compare show ip ospf neighbor with show ip ospf interface in a training environment. A missing neighbor and a neighbor stuck during database exchange represent different stages of the protocol.",
+        "solution": "Both sides must agree on the dead interval. Set the lab value equal to 40 seconds and compare the Hello interval separately."
+      },
+      {
+        "title": "DR and BDR",
+        "intro": "On broadcast networks a designated router and backup reduce the number of full adjacencies. Priority zero excludes a candidate. Among eligible candidates higher priority wins a fresh election, with router ID breaking ties.",
+        "record": "Priorities 0, 50 and 100 in a fresh election",
+        "meaning": "The candidate with priority 100 is preferred.",
+        "task": "Enter the priority that excludes a candidate.",
+        "answer": "0",
+        "question": "What state can be normal between two DROTHER peers?",
+        "choices": [
+          "2-Way",
+          "Down forever",
+          "Always Full"
+        ],
+        "why": "Full adjacency is normally required with the designated roles on a broadcast segment.",
+        "tip": "An established designated router is not normally displaced just because a higher-priority router joins. Record which devices were present for a new election before predicting roles from priority alone.",
+        "solution": "Priority zero excludes a router from DR and BDR eligibility on an applicable multiaccess network while still allowing participation in OSPF."
+      },
+      {
+        "title": "Shortest path calculation",
+        "intro": "Add outgoing link costs along each candidate route to the same prefix. Prefer lower cost. Real implementations can install equal-cost paths. This model selects one best path and leaves convergence timing out.",
+        "record": "Cost 10 direct or 10 + 10 through R3",
+        "meaning": "If the direct cost rises to 30, the path through R3 wins.",
+        "task": "Set direct cost 30. Enter the winning transit cost.",
+        "answer": "20",
+        "question": "What can change the calculated route?",
+        "choices": [
+          "A link cost change",
+          "A host description",
+          "The local time zone"
+        ],
+        "why": "Cost changes alter the weighted topology.",
+        "tip": "Set the direct transit cost to 30 and leave both links via R3 at 10. Inspect the packet TTL at the destination. The lower-cost path now contains one extra router.",
+        "solution": "The path through R3 costs 10 + 10 = 20. The direct link now costs 30. The lower total wins despite the extra hop."
+      }
+    ]
+  },
+  {
+    "name": "Route operations",
+    "story": "Read an IOS-style route entry before changing configuration. First ask which networks match. Compare administrative distance only between candidates for the same prefix, then inspect how the selected protocol chose its path.",
+    "path": [
+      "Prefix",
+      "Source",
+      "Metric",
+      "Next hop",
+      "Return"
+    ],
+    "subtitle": "Read the forwarding decision",
+    "items": [
+      {
+        "title": "Reading route codes",
+        "intro": "C normally denotes connected, L local, S static and O intra-area OSPF. Brackets commonly contain administrative distance followed by protocol metric. The outgoing interface identifies the local forwarding direction.",
+        "record": "O 10.8.0.0/16 [110/25] via 192.0.2.2",
+        "meaning": "The route source is OSPF with cost 25.",
+        "task": "Enter the administrative distance from [110/25].",
+        "answer": "110",
+        "question": "What does S indicate?",
+        "choices": [
+          "Static",
+          "Switching loop",
+          "Serial number"
+        ],
+        "why": "A static entry is configured explicitly.",
+        "tip": "For an IOS route showing two bracketed values, record the route code before interpreting the metric. A value of 25 can describe a cost in one protocol and have a different meaning elsewhere.",
+        "solution": "In bracketed IOS route output, the first number is administrative distance and the second is the metric. Here 25 is the metric."
+      },
+      {
+        "title": "Longest prefix match",
+        "intro": "Forwarding compares installed prefixes with the destination. The longest match wins even when a broader route has a smaller administrative distance. The source address normally does not determine the ordinary destination lookup.",
+        "record": "10.8.1.4 matches /8, /16 and /24",
+        "meaning": "The installed /24 overrides the other matches.",
+        "task": "Enter the selected length among matching /0, /22 and /28.",
+        "answer": "28",
+        "question": "When does a default win?",
+        "choices": [
+          "No more specific match",
+          "Whenever it is static",
+          "Whenever it is first displayed"
+        ],
+        "why": "A default covers all IPv4 destinations with zero fixed bits.",
+        "tip": "Write the destination and mask in binary near the changing octet. A /28 beginning at .32 includes .47 but excludes .48. Reject a candidate that fails the prefix comparison before ranking it.",
+        "solution": "All three prefixes match, so choose the greatest number of fixed bits. A /28 describes a narrower range than /22 or /0."
+      },
+      {
+        "title": "Distance versus metric",
+        "intro": "Administrative distance compares trust in different routing sources on one router. A metric ranks paths within a routing protocol. OSPF costs and RIP hop counts use different units and cannot be compared directly.",
+        "record": "Static [1/0] versus OSPF [110/4] for the same prefix",
+        "meaning": "The ordinary static candidate is preferred.",
+        "task": "Lowest distance among 110, 120 and 90?",
+        "answer": "90",
+        "question": "Which compares paths within OSPF?",
+        "choices": [
+          "Cost",
+          "DHCP lifetime",
+          "VLAN number"
+        ],
+        "why": "Cost accumulates along OSPF paths.",
+        "tip": "The administrative distance used locally is not a measurement of transport delay. A path can have excellent latency and still lose to a different source configured with lower distance.",
+        "solution": "Compare distances only for the same prefix. In ascending order they are 90, 110, 120. The lowest eligible source wins."
+      },
+      {
+        "title": "Equal-cost forwarding",
+        "intro": "Several eligible paths may share the best cost. Per-flow selection maintains ordering for many implementations. A single long-lived conversation may remain on one link even when several are available.",
+        "record": "Two paths cost 30 and one costs 40",
+        "meaning": "Only the two minimum-cost paths qualify for equal-cost use.",
+        "task": "How many best paths among costs 5, 7, 5 and 9?",
+        "answer": "2",
+        "question": "What typically preserves packet order?",
+        "choices": [
+          "Consistent per-flow selection",
+          "Round-robin every packet",
+          "Random VLANs"
+        ],
+        "why": "Consistent paths reduce differences in arrival time within a conversation.",
+        "tip": "Two equal-cost paths provide options, not a promise of identical member utilization. Inspect several independent flows over the same interval and compare the capacity available after one path fails.",
+        "solution": "The minimum cost is 5 and occurs twice. Both are candidates for equal-cost forwarding if the device permits multiple paths."
+      },
+      {
+        "title": "Asymmetric routing",
+        "intro": "The forward and return directions are separate lookups. Asymmetry can work in ordinary routing. A stateful boundary may reject a reply when it did not observe the initiating connection.",
+        "record": "Request traverses firewall A, reply reaches independent B",
+        "meaning": "B may lack session state even when both routes exist.",
+        "task": "Which firewall saw the initial request? Enter A or B.",
+        "answer": "A",
+        "question": "What evidence helps most?",
+        "choices": [
+          "Both directional paths",
+          "Only client link speed",
+          "Only the DNS TTL"
+        ],
+        "why": "The missing state is visible only by comparing the two directions.",
+        "tip": "On the static preset, remove the return route at R2 and repeat a test from the PC. The forward path is intact but the return lookup fails. Undo restores the previous route.",
+        "solution": "The initial request traversed A. An independent B receiving the reply may have no state for that flow, even if its routes are valid."
+      }
+    ]
+  },
+  {
+    "name": "Access control lists",
+    "story": "Review a training policy for management traffic. The approved source is 10.2.4.0/24 and the sole destination is 10.2.9.8 on TCP 443. Use exact matches, explicit direction and a denial test for each permitted flow.",
+    "path": [
+      "Source",
+      "Wildcard",
+      "Service",
+      "Direction",
+      "Result"
+    ],
+    "subtitle": "Read an ACL as a packet",
+    "items": [
+      {
+        "title": "Standard ACLs",
+        "intro": "A standard IPv4 ACL primarily matches source addresses. Applying one near a shared source can unintentionally affect several destinations. Understand every path through the selected interface before selecting its location.",
+        "record": "permit 10.2.4.0 0.0.0.255",
+        "meaning": "This matches all sources in the management /24 regardless of service.",
+        "task": "Enter the last wildcard octet for this /24.",
+        "answer": "255",
+        "question": "Which field can a standard ACL distinguish?",
+        "choices": [
+          "Source IPv4 address",
+          "Destination TCP port",
+          "Application account"
+        ],
+        "why": "A standard source filter cannot express an exact service pair.",
+        "tip": "The IOS example access-list 10 permit 10.2.4.0 0.0.0.255 matches a source range. A separate interface binding selects where the policy is evaluated. Review both parts of the design.",
+        "solution": "Invert each mask octet. For 255.255.255.0 the final octet becomes 255 − 0 = 255, allowing any last-octet value."
+      },
+      {
+        "title": "Wildcard masks",
+        "intro": "In an IOS wildcard, zero bits must match and one bits may differ. For a contiguous network subtract each mask octet from 255. A host wildcard is all zeros.",
+        "record": "255.255.255.224 becomes 0.0.0.31",
+        "meaning": "Five flexible bits describe a /27 block.",
+        "task": "Enter the wildcard for a /26.",
+        "answer": "0.0.0.63",
+        "question": "Which matches one exact IP?",
+        "choices": [
+          "0.0.0.0",
+          "255.255.255.255",
+          "0.0.0.255"
+        ],
+        "why": "All zero wildcard bits require exact agreement.",
+        "tip": "Compare 255.255.255.192 with 255.255.255.255 and subtract each octet. The result 0.0.0.63 ignores six low bits. Addresses .64 through .127 share the same remaining bits.",
+        "solution": "A /26 mask ends in 192. Subtract each octet from 255. The last becomes 63 and all earlier octets become zero."
+      },
+      {
+        "title": "Extended ACLs",
+        "intro": "An extended ACL can combine source, destination, protocol and transport ports. Read the transport fields in packet order. A service match still says nothing about application identity or permitted operations.",
+        "record": "permit tcp 10.2.4.0 0.0.0.255 host 10.2.9.8 eq 443",
+        "meaning": "The final equality test applies to the destination service.",
+        "task": "Which destination port is selected?",
+        "answer": "443",
+        "question": "Does this permit match UDP 443?",
+        "choices": [
+          "No",
+          "Yes",
+          "Only at night"
+        ],
+        "why": "The protocol condition requires TCP.",
+        "tip": "Write the source first and the destination second. A final eq 443 restricts the destination service. The returning packet normally has source port 443 and a different destination port.",
+        "solution": "The eq 443 operator follows the destination address, so it matches the destination TCP port. A port match alone cannot verify application identity."
+      },
+      {
+        "title": "Inbound and outbound",
+        "intro": "Direction is relative to the interface on the filtering device. Inbound traffic enters that interface. Outbound traffic leaves it after routing. Sketch arrows on the interface rather than relying on the client’s perspective.",
+        "record": "Client packet enters Gi0/1 and leaves Gi0/2",
+        "meaning": "Its direction on Gi0/1 is inbound.",
+        "task": "Enter in or out for the same request on Gi0/2.",
+        "answer": "out",
+        "question": "What direction is a reply entering Gi0/2?",
+        "choices": [
+          "Inbound",
+          "Outbound",
+          "Both at once"
+        ],
+        "why": "The reply reverses the original direction at this interface.",
+        "tip": "In a fictional diagram the request reaches a user-facing interface inbound. An ip access-group STAFF in binding on that interface evaluates the request before the router forwards it.",
+        "solution": "Follow the request from the perspective of the forwarding device. It enters Gi0/1, then exits Gi0/2. The direction reverses for replies."
+      },
+      {
+        "title": "Rule order and verification",
+        "intro": "Sequential ACL evaluation stops at the first match. Traffic meeting no permit is implicitly denied. A traditional stateless ACL evaluates a returning packet separately from its request.",
+        "record": "A deny for the whole subnet precedes the narrow permit",
+        "meaning": "The earlier deny prevents the later rule from matching.",
+        "task": "Which line wins when lines 10 and 30 both match?",
+        "answer": "10",
+        "question": "What reveals the rule being exercised?",
+        "choices": [
+          "Counter changes in a controlled test",
+          "A port label",
+          "DNS aliases"
+        ],
+        "why": "Comparing counters before and after a known test identifies the matching rule.",
+        "tip": "A traditional extended ACL and the factory simulator’s stateful firewall use different reply models. The latter tracks the permitted exchange. Always identify which enforcement model is in use before evaluating return traffic.",
+        "solution": "Processing stops at the first matching entry. With line 10 ahead of 30, a later rule cannot override the earlier match."
+      }
+    ]
+  },
+  {
+    "name": "Translation and WANs",
+    "story": "A branch network shares one provider connection. Compare the original packet with the translated packet and trace the reply. Documentation addresses in this case are examples for study and never represent live endpoints.",
+    "path": [
+      "LAN",
+      "Edge",
+      "Translation",
+      "Provider",
+      "Return"
+    ],
+    "subtitle": "Follow a branch connection",
+    "items": [
+      {
+        "title": "NAT terminology",
+        "intro": "Network address translation changes addressing at a boundary. Inside local describes an internal device as seen internally. Inside global describes how that device is represented to the outside.",
+        "record": "10.0.0.8 maps to 192.0.2.8",
+        "meaning": "The first is inside local and the second inside global.",
+        "task": "Enter the inside global IP shown.",
+        "answer": "192.0.2.8",
+        "question": "What identifies the workstation on its LAN?",
+        "choices": [
+          "Inside local",
+          "Inside global",
+          "Outside global"
+        ],
+        "why": "The local address is meaningful within the inside network.",
+        "tip": "In a translation table, look for the same inside host on the two sides of the boundary. An internal address can change without the application knowing which representation the external observer sees.",
+        "solution": "The inside local address is 10.0.0.8. Its translated representation on the outside is the inside global address 192.0.2.8."
+      },
+      {
+        "title": "Static and dynamic NAT",
+        "intro": "Static NAT maintains a fixed mapping. Dynamic NAT allocates from a pool when needed. A finite pool can be exhausted by concurrent users if each translation consumes a separate address.",
+        "record": "Five dynamic addresses with five active one-to-one mappings",
+        "meaning": "No spare mapping remains for a sixth concurrent host.",
+        "task": "Eight addresses and six active mappings. How many free?",
+        "answer": "2",
+        "question": "Which mapping remains predictable?",
+        "choices": [
+          "Static",
+          "Dynamic pool",
+          "Random lease"
+        ],
+        "why": "A configured one-to-one mapping remains fixed.",
+        "tip": "A dynamic pool from .10 through .14 holds five addresses. With separate one-to-one translations, lease capacity on the inside network can greatly exceed simultaneous translation capacity.",
+        "solution": "Under one-to-one dynamic translation, each active mapping occupies one address. Eight minus six leaves two free addresses."
+      },
+      {
+        "title": "Port address translation",
+        "intro": "PAT distinguishes many translated sessions using transport identifiers. The gateway records the internal endpoint and its external representation. Return packets need the corresponding mapping.",
+        "record": "Two TCP 51000 sessions translate to ports 61001 and 61002",
+        "meaning": "The edge can assign external ports 61001 and 61002.",
+        "task": "Enter the second external port from the example.",
+        "answer": "61002",
+        "question": "What allows address sharing?",
+        "choices": [
+          "Distinct translated sessions",
+          "Identical external tuples",
+          "A longer host name"
+        ],
+        "why": "The translation table associates each reply with the correct internal socket.",
+        "tip": "For TCP, a reply to the shared address and mapped port 61002 must be associated with the second internal session. The gateway may also consider the remote endpoint and protocol when finding the mapping.",
+        "solution": "Read the translated side of the second mapping. Both internal source ports are 51000, while the translated ports are 61001 and 61002."
+      },
+      {
+        "title": "WAN service models",
+        "intro": "A leased circuit, provider-managed VPN and ordinary internet access provide different routing and service guarantees. Provider separation alone does not promise encryption. Read loss, delay and restoration commitments separately.",
+        "record": "Provider promises 99.9% availability over 30 days",
+        "meaning": "0.1% of 43200 minutes equals 43.2 minutes before exclusions.",
+        "task": "Minutes of downtime at 99% availability over 1000 minutes?",
+        "answer": "10",
+        "question": "Which property requires separate confirmation?",
+        "choices": [
+          "Payload confidentiality",
+          "Invoice number",
+          "Cable color"
+        ],
+        "why": "Logical traffic isolation does not itself encrypt content.",
+        "tip": "Check how the contract defines downtime, planned maintenance and measurement locations. Two services with the same headline percentage may exclude different events and offer different restoration commitments.",
+        "solution": "The unavailable share is 100% − 99% = 1%. Multiply 1000 minutes by 0.01 to find 10 minutes."
+      },
+      {
+        "title": "VPN and MTU",
+        "intro": "Encapsulation adds outer headers and can reduce effective payload size. Path MTU discovery depends on suitable feedback. A short exchange may succeed while larger transfers stall on a constrained path.",
+        "record": "1500-byte path minus 70 bytes of assumed overhead",
+        "meaning": "1430 bytes remain for the inner packet in this model.",
+        "task": "1400-byte path minus 60 bytes. Inner budget?",
+        "answer": "1340",
+        "question": "What symptom fits an MTU issue?",
+        "choices": [
+          "Small messages succeed while large ones stall",
+          "No power",
+          "Wrong device label"
+        ],
+        "why": "Larger packets encounter the size limit first.",
+        "tip": "Encapsulation overhead varies by tunnel, packet type and padding. Use the approved path MTU and an actual overhead budget. Do not infer usable application payload by subtracting tunnel headers twice.",
+        "solution": "Subtract the assumed encapsulation overhead from the path MTU. 1400 − 60 = 1340 bytes for the entire inner packet."
+      }
+    ]
+  },
+  {
+    "name": "Network assurance",
+    "story": "An application slows at shift change. Align clocks, calculate rates from consecutive counters and correlate interface events with traffic summaries. Keep a baseline from a comparable production period.",
+    "path": [
+      "Clock",
+      "Counter",
+      "Event",
+      "Flow",
+      "Trend"
+    ],
+    "subtitle": "Correlate operational evidence",
+    "items": [
+      {
+        "title": "NTP and clocks",
+        "intro": "Network Time Protocol estimates time offset using timestamp exchanges. Compare time sources and time zones before correlating events. Stratum describes distance from a reference clock in the hierarchy, not guaranteed accuracy.",
+        "record": "A switch clock runs 40 seconds fast",
+        "meaning": "Its 10:01:00 event belongs at 10:00:20 reference time.",
+        "task": "Enter the corrected time for 10:02:00 using HH:MM:SS.",
+        "answer": "10:01:20",
+        "question": "Which transport commonly carries NTP?",
+        "choices": [
+          "UDP 123",
+          "TCP 443",
+          "UDP 53"
+        ],
+        "why": "Network time normally uses UDP 123.",
+        "tip": "A switch timestamp in local time and a collector timestamp in UTC can look hours apart while both clocks are correct. Normalize time zones before measuring drift or correlating alarms.",
+        "solution": "The clock runs ahead, so subtract 40 seconds. Borrow one minute from 10:02:00 and count back to 10:01:20."
+      },
+      {
+        "title": "SNMP monitoring",
+        "intro": "A manager reads objects maintained by an agent. MIB definitions describe identifiers, data types and units. SNMPv3 authPriv can provide authentication and privacy. Limit monitoring identities to approved read access.",
+        "record": "ifHCInOctets increases by 1250000 in one second",
+        "meaning": "Multiply octets by eight to obtain 10 Mb/s.",
+        "task": "2500000 octets in one second. Decimal Mb/s?",
+        "answer": "20",
+        "question": "Which model provides both authentication and privacy?",
+        "choices": [
+          "authPriv",
+          "noAuthNoPriv",
+          "authNoPriv"
+        ],
+        "why": "Privacy encrypts the scoped data and authentication checks integrity and identity.",
+        "tip": "For interface utilization, subtract the earlier octet reading from the later reading. Multiply by eight, divide by elapsed seconds, then divide by link capacity in bits per second. Check whether the counter reset.",
+        "solution": "Multiply the octet difference by eight and divide by one second. 20,000,000 bits/s = 20 decimal Mb/s."
+      },
+      {
+        "title": "Syslog priorities",
+        "intro": "Syslog severity ranges from emergency at zero to debug at seven. Smaller values indicate greater severity. A threshold typically includes all more severe messages. Preserve source identity and synchronized timestamps.",
+        "record": "Threshold 4 includes levels 0 through 4",
+        "meaning": "Warnings and more severe messages pass this filter.",
+        "task": "Which is more severe, level 2 or 5? Enter the number.",
+        "answer": "2",
+        "question": "Which level represents debug?",
+        "choices": [
+          "7",
+          "0",
+          "3"
+        ],
+        "why": "Debug is the least severe standard level.",
+        "tip": "For a severity threshold of warning, account for emergency, alert, critical, error and warning. A missing informational event can simply mean the collector did not request that level.",
+        "solution": "Lower syslog numbers indicate greater severity. Level 2 is critical and level 5 is a notification."
+      },
+      {
+        "title": "Flow telemetry",
+        "intro": "Flow records summarize fields such as source, destination, ports, protocol and byte counts over an interval. Sampling and export timeouts affect interpretation. A flow summary generally lacks application payload.",
+        "record": "One backup sends 600 MB in 60 seconds",
+        "meaning": "The average payload rate is 80 Mb/s.",
+        "task": "300 MB over 60 seconds. Enter Mb/s.",
+        "answer": "40",
+        "question": "Which question suits flow records?",
+        "choices": [
+          "Which pair exchanged most bytes?",
+          "What exact text was submitted?",
+          "Which cable is bent?"
+        ],
+        "why": "Endpoint and volume fields support traffic attribution.",
+        "tip": "A sampled collector can estimate high-volume conversations while missing brief low-volume exchanges. Include the sampling interval and exporter identity in any report on missing traffic.",
+        "solution": "300 MB × 8 = 2400 megabits. Spread over 60 seconds the average is 40 Mb/s, even if the peak is higher."
+      },
+      {
+        "title": "Baselines and alerts",
+        "intro": "Compare like periods and use rates rather than raw cumulative counters. A counter reset can mimic a negative rate. Track the observation interval, uptime and missing samples before raising an alarm.",
+        "record": "Errors rise from 100 to 160 in 30 seconds",
+        "meaning": "The measured rate is two per second.",
+        "task": "Counter 40 to 100 over 20 seconds. Rate per second?",
+        "answer": "3",
+        "question": "Why compare the same shift?",
+        "choices": [
+          "Traffic patterns vary by production schedule",
+          "Counters cannot change",
+          "Every shift is identical"
+        ],
+        "why": "Normal batch traffic can look abnormal against an idle baseline.",
+        "tip": "A nightly transfer may be entirely normal and still violate an application deadline. Compare the baseline with the service requirement. Normal behavior and acceptable behavior are separate judgements.",
+        "solution": "Compute the counter change before dividing by time. (100 − 40) ÷ 20 = 3 events per second, assuming no reset."
+      }
+    ]
+  },
+  {
+    "name": "Security operations",
+    "story": "Review an approved management design for infrastructure devices. Keep user identity, device trust, administrative privilege and logging separate. Validate changes on isolated equipment and preserve an authorized recovery path.",
+    "path": [
+      "Identity",
+      "Role",
+      "Session",
+      "Audit",
+      "Recovery"
+    ],
+    "subtitle": "Review management access",
+    "items": [
+      {
+        "title": "AAA foundations",
+        "intro": "Authentication establishes identity. Authorization determines permitted actions. Accounting records activity. A user can pass the first check and still lack approval for configuration changes.",
+        "record": "A technician can sign in but sees read-only status",
+        "meaning": "The account may have a limited role.",
+        "task": "Name the AAA function that records activity.",
+        "answer": "accounting",
+        "question": "Which decision limits permitted actions?",
+        "choices": [
+          "Authorization",
+          "Authentication",
+          "Accounting"
+        ],
+        "why": "Authorization applies policy to an established identity.",
+        "tip": "A successful login followed by a denied configuration command is compatible with working authentication. Review the assigned authorization profile before treating it as a password or connectivity problem.",
+        "solution": "Authentication verifies identity, authorization limits actions and accounting records activity. A useful record includes actor, action and time."
+      },
+      {
+        "title": "Secure management",
+        "intro": "Prefer encrypted administration with verified host identity and a separate management path. SSH uses TCP 22 by default. Compare expected host fingerprints with trusted records during approved replacements.",
+        "record": "A documented switch replacement changes the host key",
+        "meaning": "Confirm the new identity through the inventory process.",
+        "task": "Default SSH TCP port?",
+        "answer": "22",
+        "question": "Why verify the host identity?",
+        "choices": [
+          "Confirm the intended endpoint",
+          "Increase Ethernet speed",
+          "Expand the subnet"
+        ],
+        "why": "Encryption without endpoint verification leaves identity uncertain.",
+        "tip": "An unexpected key change can also indicate an inventory error or a different endpoint. Pause the administrative connection until the responsible owner confirms the identity through a trusted channel.",
+        "solution": "SSH conventionally listens on TCP 22. Verify the expected host key through the approved inventory before trusting a replacement."
+      },
+      {
+        "title": "Least privilege",
+        "intro": "Separate operator, monitoring and configuration duties. Give each role only the actions necessary for its job. Temporary elevation needs expiry and review. Shared accounts weaken attribution.",
+        "record": "Monitoring only needs status counters",
+        "meaning": "A read-only role satisfies the requirement.",
+        "task": "Enter the suitable access level using read or write.",
+        "answer": "read",
+        "question": "Which evidence supports accountability?",
+        "choices": [
+          "Individual activity records",
+          "One shared login",
+          "Anonymous changes"
+        ],
+        "why": "A named identity lets reviewers associate changes with responsible personnel.",
+        "tip": "An account used only to collect counters generally needs neither command execution nor configuration privileges. Document the exact objects and expected frequency so the role can be reviewed later.",
+        "solution": "Status collection requires only read access. Restrict the permitted objects to the monitoring requirement and keep configuration changes separate."
+      },
+      {
+        "title": "PKI and certificate chains",
+        "intro": "A client verifies a certificate chain to a trusted root and checks validity, usage and endpoint identity. An operational clock and planned certificate renewal are essential for unattended equipment.",
+        "record": "A server certificate expires before the next shutdown",
+        "meaning": "Schedule a tested renewal ahead of expiry.",
+        "task": "Which certificate field lists permitted DNS names? Use the abbreviation.",
+        "answer": "SAN",
+        "question": "What supports time validity checks?",
+        "choices": [
+          "Synchronized clocks",
+          "A larger MTU",
+          "An extra VLAN"
+        ],
+        "why": "The client compares its clock with the validity interval.",
+        "tip": "A certificate can be within its validity interval yet fail because the requested name is absent from the subject alternative names. Compare the actual client endpoint with the certificate and trust chain.",
+        "solution": "Subject Alternative Name carries the DNS names used for service identity checks. A valid chain alone does not establish a hostname match."
+      },
+      {
+        "title": "Resilient administration",
+        "intro": "An out-of-band path should remain available when the production forwarding plane fails. Consider shared power, identity dependencies and physical access. Test restoration under authorized maintenance conditions.",
+        "record": "Both management paths share one power supply",
+        "meaning": "The common supply defeats power independence.",
+        "task": "How many distinct power failure domains exist in this example?",
+        "answer": "1",
+        "question": "What demonstrates recoverability?",
+        "choices": [
+          "A verified restore exercise",
+          "A file name alone",
+          "An unused diagram"
+        ],
+        "why": "Recovery requires accessible backups, compatible versions and a tested procedure.",
+        "tip": "A backup path that uses the primary site’s only identity server may fail when the site is isolated. Include identity, time, name resolution and power in the recovery dependency map.",
+        "solution": "Both paths depend on the same power supply. Removing that one source loses both paths, so there is only one power failure domain."
+      }
+    ]
+  },
+  {
+    "name": "Automation and APIs",
+    "story": "A read-only inventory collector compares approved interface descriptions to a simulated JSON response. Treat missing fields as unknown, record the proposed differences and never confuse a successful request with proof of intended state.",
+    "path": [
+      "Intent",
+      "Request",
+      "Response",
+      "Comparison",
+      "Review"
+    ],
+    "subtitle": "Review an automation proposal",
+    "items": [
+      {
+        "title": "Controller architectures",
+        "intro": "A control plane computes forwarding decisions. A data plane handles traffic using those decisions. A management plane configures and observes equipment. Central controllers can coordinate policy while switches continue forwarding locally.",
+        "record": "A controller supplies policy to access switches",
+        "meaning": "A switch can apply previously installed forwarding entries.",
+        "task": "Name the plane that forwards packets. Enter one word.",
+        "answer": "data",
+        "question": "Which plane computes routes?",
+        "choices": [
+          "Control",
+          "Data",
+          "Physical"
+        ],
+        "why": "Route computation determines what forwarding entries should exist.",
+        "tip": "An intent controller can expose a northbound API to applications and use southbound protocols to work with devices. Record which system is the source of truth before reconciling differences.",
+        "solution": "The data plane applies forwarding entries to packets. The control plane determines the entries, while management sets policy and gathers state."
+      },
+      {
+        "title": "REST methods",
+        "intro": "A REST-style API identifies resources with URLs. GET reads a representation. PUT typically replaces a resource at a known location. PATCH can apply a partial change. Check the specific service contract before relying on an operation.",
+        "record": "GET /interfaces/7",
+        "meaning": "The simulated request reads interface 7.",
+        "task": "Enter the read-only HTTP method used above.",
+        "answer": "GET",
+        "question": "What does HTTP 404 indicate?",
+        "choices": [
+          "Resource not found",
+          "Created",
+          "Successful empty reply"
+        ],
+        "why": "A missing resource needs different handling from an empty success.",
+        "tip": "A GET response with an empty list is different from a 404 response for an unknown path. Treat an incomplete inventory as an exception, never as proof that every previously known object disappeared.",
+        "solution": "The request line starts with GET. The path identifies the resource being read and the response status indicates whether retrieval succeeded."
+      },
+      {
+        "title": "JSON structure",
+        "intro": "Objects associate names with values. Arrays contain ordered elements starting at index zero. Numbers, strings, booleans and null have different meanings. A string containing false can still be truthy in a program.",
+        "record": "{\"ports\":[{\"up\":true},{\"up\":false}]}",
+        "meaning": "ports[1].up is the boolean false.",
+        "task": "Enter the index of the first array element.",
+        "answer": "0",
+        "question": "Which JSON literal represents missing value explicitly?",
+        "choices": [
+          "null",
+          "0",
+          "false"
+        ],
+        "why": "Null, zero and false encode different states.",
+        "tip": "Given {\"ports\":[{\"id\":1},{\"id\":2}]}, the second object has index 1 and identifier 2. Match a persistent identifier when comparing snapshots because API ordering can change.",
+        "solution": "The ports value is an array. The first element is ports[0] and its up property is true. The next element has index 1."
+      },
+      {
+        "title": "YANG and NETCONF",
+        "intro": "YANG models structured configuration and operational data. NETCONF exchanges structured operations, commonly over SSH. RESTCONF exposes YANG-modeled resources through HTTP. Check device capabilities before assuming optional datastores exist.",
+        "record": "A model declares mtu as an unsigned integer",
+        "meaning": "A negative value fails type validation.",
+        "task": "Name the data modeling language.",
+        "answer": "YANG",
+        "question": "Which is a protocol rather than a modeling language?",
+        "choices": [
+          "NETCONF",
+          "YANG",
+          "JSON schema"
+        ],
+        "why": "NETCONF carries operations against modeled data.",
+        "tip": "A YANG list can use a key to identify entries. Validate the key, type and required fields before comparing intended and observed state. Optional capabilities vary between device families.",
+        "solution": "YANG defines the data tree, types and constraints. NETCONF can carry operations that act on that model."
+      },
+      {
+        "title": "Idempotent automation",
+        "intro": "An idempotent operation converges toward a desired state. Reapplying identical intent should produce no further change. Compare live and intended fields, preview differences and confirm post-change state.",
+        "record": "Desired VLAN 20, observed VLAN 20",
+        "meaning": "No update is required.",
+        "task": "How many edits should an unchanged second run propose?",
+        "answer": "0",
+        "question": "What precedes an approved rollout?",
+        "choices": [
+          "Review a proposed diff",
+          "Ignore current values",
+          "Assume every state differs"
+        ],
+        "why": "Review exposes unintended scope before any change.",
+        "tip": "A useful dry run reports the exact old and new values. After a successful lab change, rerun the comparison. A repeated proposal can indicate an unstable default, type mismatch or unintended transformation.",
+        "solution": "Compare normalized observed state with desired state. Both VLANs equal 20, so there is no difference requiring an edit."
+      }
+    ]
+  },
+  {
+    "name": "Enterprise architecture",
+    "story": "Compare a campus, a small data center and a cloud connection. Follow the failure domains from a virtual workload to the branch. Record capacity assumptions and check how services behave after a component loss.",
+    "path": [
+      "Workload",
+      "Leaf",
+      "Spine",
+      "Edge",
+      "Branch"
+    ],
+    "subtitle": "Evaluate a new architecture",
+    "items": [
+      {
+        "title": "Virtual networking",
+        "intro": "A hypervisor connects virtual interfaces through a software switch. Workloads on the same physical server can use different VLANs. Local virtual traffic may never appear on an upstream physical link.",
+        "record": "Two VMs share one virtual switch and subnet",
+        "meaning": "Local communication can stay on the host.",
+        "task": "What virtual component switches VM frames? Use vSwitch.",
+        "answer": "vSwitch",
+        "question": "Which mapping determines virtual VLAN assignment?",
+        "choices": [
+          "Port group or equivalent",
+          "Guest screen size",
+          "Physical rack height"
+        ],
+        "why": "The virtual port configuration places a workload in its logical segment.",
+        "tip": "A virtual switch may forward frames between two guests entirely in memory. For an external destination, trace the virtual port group through the host uplink and physical trunk to the gateway.",
+        "solution": "A virtual switch can forward between local VM interfaces on the same virtual network. These frames need not traverse a physical uplink."
+      },
+      {
+        "title": "Spine and leaf",
+        "intro": "Every leaf connects to every spine in a conventional two-tier fabric. Traffic between distinct leaves normally crosses one spine. Equal-cost paths can distribute conversations and provide alternate routes.",
+        "record": "Four leaves and three spines",
+        "meaning": "One link per pair requires twelve fabric links.",
+        "task": "Six leaves and two spines. How many links?",
+        "answer": "12",
+        "question": "How many spine choices remain after one of three fails?",
+        "choices": [
+          "2",
+          "1",
+          "0"
+        ],
+        "why": "Every surviving spine still connects the leaves.",
+        "tip": "For eight leaves and four spines, each leaf needs four uplinks and every spine needs eight leaf-facing ports. Count both the required links and the available physical interfaces.",
+        "solution": "Each of six leaves has one link to each of two spines. Count from the leaves once to avoid double counting. 6 × 2 = 12."
+      },
+      {
+        "title": "Cloud network boundaries",
+        "intro": "A cloud virtual network contains address ranges and subnet routes. Security policy and routing are separate checks. Plan non-overlapping connectivity with on-premises networks before introducing a private connection.",
+        "record": "Both sites claim 10.1.0.0/16",
+        "meaning": "The same destination can identify different workloads.",
+        "task": "How many bits are fixed by a /16?",
+        "answer": "16",
+        "question": "What simplifies hybrid routing?",
+        "choices": [
+          "Distinct address allocations",
+          "Duplicate LAN ranges",
+          "Repeated host names"
+        ],
+        "why": "Unique prefixes allow routes to identify the intended location.",
+        "tip": "Changing a cloud security policy cannot resolve identical address ranges on two connected LANs. Compare address allocations and intended return routing during design review before connecting the sites.",
+        "solution": "The number following the slash gives the count of fixed high-order bits. In IPv4 a /16 leaves 16 address bits variable."
+      },
+      {
+        "title": "QoS classification",
+        "intro": "Classification identifies traffic. Marking carries a category such as a DSCP value. Scheduling controls queue service during contention. Define which sources are trusted to set markings and confirm treatment at every boundary.",
+        "record": "A six-bit DSCP field",
+        "meaning": "There are 64 possible bit patterns.",
+        "task": "Enter the number of DSCP bits.",
+        "answer": "6",
+        "question": "What serves competing queues?",
+        "choices": [
+          "Scheduling",
+          "Naming",
+          "Address resolution"
+        ],
+        "why": "A marking alone does not reserve transmission time.",
+        "tip": "A queue marked for priority service still needs a documented limit. An uncontrolled priority class can leave other traffic with insufficient capacity. Validate the intended mix during controlled load testing.",
+        "solution": "The differentiated services field has eight bits. Two carry ECN, leaving six for the DSCP code point."
+      },
+      {
+        "title": "Change validation",
+        "intro": "A staged rollout limits exposure. Compare before and after metrics, define stop conditions and verify both allowed and prohibited flows. Separate control-plane convergence from actual service recovery.",
+        "record": "Target 200 ms, observed service gap 260 ms",
+        "meaning": "The trial exceeds its target by 60 ms.",
+        "task": "A 350 ms gap against 300 ms. Excess in ms?",
+        "answer": "50",
+        "question": "What is the appropriate disposition?",
+        "choices": [
+          "Hold and investigate",
+          "Approve on link state",
+          "Remove the target"
+        ],
+        "why": "The measured service gap violates the acceptance criterion.",
+        "tip": "Set a stop threshold that the team can observe during the change window. If the release requires application recovery in 200 ms, measure a valid application transaction and record the maximum gap.",
+        "solution": "Subtract the acceptance limit from the measured interruption. 350 − 300 = 50 ms outside the allowed window."
+      }
+    ]
+  },
+  {
+    "name": "Industrial media",
+    "story": "Plan links between two cabinets near variable-speed drives. Start with the site survey and environmental ratings. Document media compatibility, power loss and maintenance access with the electrical team. The calculations here use fictional component limits.",
+    "path": [
+      "Cabinet",
+      "Connector",
+      "Span",
+      "Receiver",
+      "Reserve"
+    ],
+    "subtitle": "Sign off cabinet infrastructure",
+    "items": [
+      {
+        "title": "Environmental ratings",
+        "intro": "Industrial equipment must meet actual enclosure temperatures, humidity, vibration and contamination requirements. Internal cabinet temperature can exceed room temperature. Compare the supplier’s derating curve with worst expected operating conditions.",
+        "record": "Cabinet reaches 55 °C, switch rating ends at 50 °C",
+        "meaning": "The proposed device is outside its rated envelope.",
+        "task": "Rating 70 °C, cabinet 58 °C. Margin in degrees?",
+        "answer": "12",
+        "question": "Which measurement matters most?",
+        "choices": [
+          "Temperature at the equipment",
+          "Outdoor average alone",
+          "Device IP address"
+        ],
+        "why": "The component experiences its local enclosure conditions.",
+        "tip": "Check the cabinet under peak thermal load with neighboring equipment energized according to the site procedure. The published temperature range may depend on airflow, mounting orientation and supported power load.",
+        "solution": "Subtract the cabinet temperature from the upper equipment rating. 70 − 58 = 12 °C before allowing for local hot spots and derating."
+      },
+      {
+        "title": "Optical link budgets",
+        "intro": "Subtract receiver sensitivity from minimum transmit power to find available optical budget. Deduct fiber attenuation, connectors, splices and engineering reserve. Also check receiver overload at maximum optical power.",
+        "record": "Minimum −8 dBm, sensitivity −20 dBm",
+        "meaning": "12 dB is available before losses and reserve.",
+        "task": "12 dB available, 7 dB loss, 2 dB reserve. Remaining dB?",
+        "answer": "3",
+        "question": "What does a negative margin imply?",
+        "choices": [
+          "Insufficient guaranteed receive power",
+          "Extra spare capacity",
+          "Duplicate addressing"
+        ],
+        "why": "Worst-case attenuation exceeds the available budget.",
+        "tip": "A 12 dB budget with 9 dB of known loss leaves 3 dB before reserve. Also compare maximum launch power with minimum path attenuation and the receiver’s upper limit to avoid overload.",
+        "solution": "Start with 12 dB, subtract 7 dB predicted loss and retain the 2 dB engineering reserve. That leaves 3 dB of additional margin."
+      },
+      {
+        "title": "Fiber compatibility",
+        "intro": "Transceivers must support the intended speed, wavelength, fiber type and reach. Duplex fiber normally crosses each transmitter to a receiver. Single-fiber bidirectional designs use complementary transmit and receive wavelengths.",
+        "record": "A pair transmits at 1310 and 1490 nm respectively",
+        "meaning": "Each receiver must accept the opposite wavelength for this BiDi pair.",
+        "task": "Peer transmits at 1490 nm. Required receive wavelength in nm?",
+        "answer": "1490",
+        "question": "Which record confirms compatibility?",
+        "choices": [
+          "Transceiver and fiber specifications",
+          "VLAN table",
+          "PLC task period"
+        ],
+        "why": "Optical properties are physical interface requirements.",
+        "tip": "An optical specification has more than a wavelength. Confirm line coding, supported rate, fiber grade, connector type and permissible path length. Store both part numbers against the cable identifier.",
+        "solution": "At the far end the receiver must accept the wavelength sent toward it. Check the opposite direction separately for a complementary pair."
+      },
+      {
+        "title": "Electrical isolation",
+        "intro": "Nonconductive fiber removes the Ethernet signal’s conductive path between cabinets. It can reduce exposure to interference and ground potential differences. Metallic armor, power and bonding still require qualified site engineering.",
+        "record": "Two buildings have separate electrical systems",
+        "meaning": "Review dielectric fiber and equipment power with the electrical designer.",
+        "task": "Enter the nonconductive medium, copper or fiber.",
+        "answer": "fiber",
+        "question": "Which issue remains after changing media?",
+        "choices": [
+          "Power availability",
+          "Copper signal attenuation on removed cable",
+          "Copper pair reversal on removed cable"
+        ],
+        "why": "Both optical endpoints still need reliable power.",
+        "tip": "The signal medium is only one part of the electrical design. A fiber data path can coexist with conductive cable armor or common power wiring, so the complete installation still needs appropriate review.",
+        "solution": "An all-dielectric fiber path carries light without a conductive data path. Check for conductive armor or other metallic paths separately."
+      },
+      {
+        "title": "Power redundancy",
+        "intro": "Dual supply inputs help only when upstream dependencies are independent. Trace power paths back through supplies, breakers and distribution. Include the switch load and attached powered devices in hold-up estimates.",
+        "record": "120 Wh usable energy at 60 W",
+        "meaning": "The idealized runtime is two hours before further losses.",
+        "task": "90 Wh usable at 45 W. Ideal hours?",
+        "answer": "2",
+        "question": "What defeats supply diversity?",
+        "choices": [
+          "Both feeds share a single failing source",
+          "Different labels",
+          "Different destinations"
+        ],
+        "why": "Shared dependencies can remove both nominally redundant paths.",
+        "tip": "Runtime estimates must include conversion efficiency, battery aging and supported discharge behavior. Use the manufacturer’s load curve and confirm the actual protected load. A supply rating in watts is not stored energy.",
+        "solution": "Divide usable watt-hours by load in watts. 90 Wh ÷ 45 W = 2 h under the idealized constant-load assumption."
+      }
+    ]
+  },
+  {
+    "name": "Industrial Ethernet",
+    "story": "Compare the service requirements of a cyclic I/O update and an engineering status request. Read the equipment profiles before choosing network policies. A familiar connector does not imply interchangeable protocols or timing guarantees.",
+    "path": [
+      "Device",
+      "Cell switch",
+      "Controller",
+      "Gateway",
+      "Supervisor"
+    ],
+    "subtitle": "Choose a device integration method",
+    "items": [
+      {
+        "title": "PROFINET roles",
+        "intro": "A PROFINET IO controller exchanges process data with IO devices. An IO supervisor supports engineering and diagnostics. Device naming and the configured module arrangement must agree with the engineering project.",
+        "record": "An IO module supplies a cyclic input image",
+        "meaning": "The controller consumes that process data.",
+        "task": "Name the role supplying field I/O. Enter device or supervisor.",
+        "answer": "device",
+        "question": "Which role usually maintains the cyclic relationship?",
+        "choices": [
+          "IO controller",
+          "DNS resolver",
+          "Video recorder"
+        ],
+        "why": "The controller coordinates the configured IO relationship.",
+        "tip": "After replacing an IO device, compare the configured device name, device type and module layout with the approved project. The expected identity may depend on engineering configuration beyond an IP address.",
+        "solution": "A PROFINET IO Device supplies field data to an IO Controller. A supervisor is typically used for diagnostics and engineering."
+      },
+      {
+        "title": "PROFINET traffic classes",
+        "intro": "Some PROFINET real-time exchanges use Ethernet frames directly. Other services use IP. IRT adds scheduled communication with supported synchronized hardware. An ordinary routed IP path cannot forward arbitrary local Ethernet frames.",
+        "record": "IP diagnostics succeed but local RT exchange is absent",
+        "meaning": "Check the Ethernet domain and real-time device configuration.",
+        "task": "Enter the OSI layer number for Ethernet forwarding.",
+        "answer": "2",
+        "question": "What does successful IP reachability prove about IRT?",
+        "choices": [
+          "No scheduling guarantee",
+          "All timing requirements met",
+          "Every module configured"
+        ],
+        "why": "Real-time scheduling requires separate capabilities and validation.",
+        "tip": "A routed IP diagnostic can succeed even when a required real-time frame never crosses the local domain. Document switches and VLAN membership along the exact controller-to-device Ethernet path.",
+        "solution": "Ethernet switches forward frames using Layer 2 information. An IP diagnostic alone does not prove that cyclic Ethernet traffic works."
+      },
+      {
+        "title": "EtherNet/IP and CIP",
+        "intro": "EtherNet/IP carries Common Industrial Protocol services. Explicit messaging commonly uses TCP 44818 for request and response. Implicit cyclic I/O commonly uses UDP 2222. Confirm actual device profiles and direction before documenting service requirements.",
+        "record": "Engineering data reads succeed but cyclic values are stale",
+        "meaning": "Review cyclic connection state independently of the explicit session.",
+        "task": "Common implicit I/O UDP port?",
+        "answer": "2222",
+        "question": "Which exchange commonly uses TCP 44818?",
+        "choices": [
+          "Explicit messaging",
+          "NTP",
+          "RTSP"
+        ],
+        "why": "Explicit CIP communications commonly use an encapsulation session on that port.",
+        "tip": "An EtherNet/IP integration may need explicit status exchanges and independent periodic I/O. Verify the negotiated connection and actual traffic direction from the vendor documentation. Common port numbers alone cannot define every permitted flow.",
+        "solution": "EtherNet/IP implicit I/O commonly uses UDP 2222. A successful explicit message on TCP 44818 checks a different traffic class."
+      },
+      {
+        "title": "Requested packet interval",
+        "intro": "The requested packet interval describes the requested production period for an I/O connection. Estimate packets per second by dividing 1000 by the interval in milliseconds. Account for both directions and protocol overhead separately.",
+        "record": "20 ms per update",
+        "meaning": "One periodic producer sends about 50 updates per second.",
+        "task": "Ten producers at 20 ms each. Total updates per second?",
+        "answer": "500",
+        "question": "What happens if the period halves?",
+        "choices": [
+          "Packet rate doubles",
+          "Packet rate halves",
+          "Traffic stops"
+        ],
+        "why": "Frequency is the reciprocal of the interval.",
+        "tip": "At a fixed payload size, reducing a requested interval from 20 to 10 ms doubles the theoretical packet rate. Additional headers and acknowledgements can materially affect a small-packet workload.",
+        "solution": "Each producer sends 1000 ÷ 20 = 50 updates per second. Ten producers yield 500 updates before any additional copies or protocol overhead."
+      },
+      {
+        "title": "Protocol gateways",
+        "intro": "An application gateway translates data representations and update models. A router forwards packets without converting register addresses into named tags. Define units, timestamp source, fault behavior and supported operations in a mapping sheet.",
+        "record": "A Modbus word is exposed as an OPC UA temperature",
+        "meaning": "Scaling belongs in one documented conversion stage.",
+        "task": "A raw value of 720 uses a 0.1 scale. Engineering value?",
+        "answer": "72",
+        "question": "Which design avoids double scaling?",
+        "choices": [
+          "One documented conversion owner",
+          "Scaling at every step",
+          "No data dictionary"
+        ],
+        "why": "Applying a factor twice changes the physical meaning.",
+        "tip": "Define exactly one conversion from raw integer to engineering units. Also document behavior when upstream data becomes stale. A gateway that repeats an old value indefinitely can make an outage appear normal.",
+        "solution": "Multiply the raw value by the scale and add the specified offset, zero here. 720 × 0.1 = 72. Check the engineering unit and quality too."
+      }
+    ]
+  },
+  {
+    "name": "Timing and determinism",
+    "story": "An HMI receives samples through a controller and collector. Place time markers at each boundary, then compare a worst-case budget with actual records. Values below are illustrations and do not specify a safety response.",
+    "path": [
+      "Sensor",
+      "Task",
+      "Network",
+      "Collector",
+      "Display"
+    ],
+    "subtitle": "Build a timing worksheet",
+    "items": [
+      {
+        "title": "PLC task periods",
+        "intro": "A periodic controller task runs at a scheduled interval. An input arriving just after sampling may wait almost a complete period before being observed. Input filtering and task execution introduce separate delays.",
+        "record": "A 10 ms task just missed a sample",
+        "meaning": "Allow nearly 10 ms of phase delay before the next sample.",
+        "task": "How many executions per second at 25 ms?",
+        "answer": "40",
+        "question": "What affects phase delay?",
+        "choices": [
+          "Arrival relative to sampling",
+          "DNS suffix",
+          "Switch name"
+        ],
+        "why": "A sample arriving just before a task waits less than one just after it.",
+        "tip": "A narrow sensor pulse might be shorter than the input sampling interval. Identify the required capture behavior with the controls engineer. Increasing HMI polling cannot recover a pulse that the controller never recorded.",
+        "solution": "There are 1000 ms per second. Divide by 25 ms per execution to obtain 40 scheduled executions per second."
+      },
+      {
+        "title": "End-to-end budgets",
+        "intro": "List sequential delays and add conservative upper bounds when stages cannot overlap. Avoid adding cumulative timestamps twice. Include application refresh time and transport recovery in the design.",
+        "record": "8 ms input, 12 ms network, 80 ms refresh",
+        "meaning": "The simplified bound totals 100 ms.",
+        "task": "Add 5, 20 and 50 ms. Enter total ms.",
+        "answer": "75",
+        "question": "Which dominates the first example?",
+        "choices": [
+          "Display refresh",
+          "Input",
+          "Network"
+        ],
+        "why": "Eighty milliseconds is the largest component.",
+        "tip": "Draw intervals on one timeline and mark dependencies. Stages that overlap cannot always be added directly. Use a conservative bound where appropriate and compare it with synchronized measurements.",
+        "solution": "For consecutive stages with no overlap, add their delays. 5 + 20 + 50 = 75 ms before any unmodeled waiting time."
+      },
+      {
+        "title": "PTP clock distribution",
+        "intro": "IEEE 1588 Precision Time Protocol distributes timing from a grandmaster. Supported hardware timestamps reduce software scheduling variation. Profile, domain, clock quality and path asymmetry affect accuracy.",
+        "record": "Two devices use different PTP domains",
+        "meaning": "Their synchronization messages belong to separate logical groups.",
+        "task": "Enter the standard number for PTP.",
+        "answer": "1588",
+        "question": "Which device supplies reference time?",
+        "choices": [
+          "Grandmaster",
+          "DHCP relay",
+          "Access point alone"
+        ],
+        "why": "The selected grandmaster anchors the timing hierarchy.",
+        "tip": "A boundary clock participates in synchronization on different segments. A transparent clock accounts for residence time. Confirm profile compatibility rather than assuming any time-aware switch will meet the same accuracy requirement.",
+        "solution": "IEEE 1588 specifies the Precision Time Protocol. For interoperability, devices must also agree on the required profile and domain."
+      },
+      {
+        "title": "Timestamp interpretation",
+        "intro": "Source time records when a value was sampled. Receipt time records arrival. A subtraction estimates age only when the clocks are comparable. Store a common time basis and convert for local display.",
+        "record": "Sample 12:00:00.150, receipt 12:00:00.430",
+        "meaning": "Elapsed time is 280 ms on synchronized clocks.",
+        "task": "Receipt at 900 ms, sample at 350 ms. Age in ms?",
+        "answer": "550",
+        "question": "What can produce a negative apparent age?",
+        "choices": [
+          "Clock offset",
+          "Longer cable alone",
+          "More VLANs"
+        ],
+        "why": "An unsynchronized source can appear ahead of the receiver.",
+        "tip": "A message arriving now can contain a sample taken much earlier. Preserve source and receipt times separately. Compare age only after checking the time sources, offset and representation used by both systems.",
+        "solution": "With synchronized clocks, subtract sample time from receipt time. 900 − 350 = 550 ms of age, including any waiting in queues."
+      },
+      {
+        "title": "Jitter and deadlines",
+        "intro": "Report a distribution together with the maximum, observation duration and loss count. A percentile threshold can tolerate a fraction of late samples. A hard deadline is different and requires an appropriate validated design.",
+        "record": "Four delays of 4, 6, 7 and 33 ms",
+        "meaning": "One measurement exceeds a 20 ms deadline.",
+        "task": "How many exceed 15 ms among 5, 16, 20 and 14?",
+        "answer": "2",
+        "question": "Which statistic exposes the largest recorded delay?",
+        "choices": [
+          "Maximum",
+          "Minimum",
+          "Median"
+        ],
+        "why": "A single excursion can remain invisible in an average.",
+        "tip": "A monitoring chart with one-minute averages can hide a 300 ms excursion. Retain a distribution, counts of late and missing updates, and the longest gap during representative production and recovery periods.",
+        "solution": "Compare each delay with 15 ms individually. Only 16 and 20 are above the limit. An average can hide both misses."
+      }
+    ]
+  },
+  {
+    "name": "Redundant topologies",
+    "story": "Compare recovery by changing the forwarding topology with recovery by duplicating traffic. Check support at each participating endpoint, count shared dependencies and measure interruption during failure and restoration in a training rig.",
+    "path": [
+      "Primary path",
+      "Backup path",
+      "Supervision",
+      "Recovery",
+      "Validation"
+    ],
+    "subtitle": "Review redundant link behavior",
+    "items": [
+      {
+        "title": "Media Redundancy Protocol",
+        "intro": "MRP in industrial Ethernet rings uses a manager and clients. The manager supervises ring continuity and controls a forwarding path to avoid a persistent loop. Recovery characteristics depend on the configured profile and supported devices.",
+        "record": "A ring manager detects a discontinuity",
+        "meaning": "The surviving path can be enabled after detection.",
+        "task": "Enter the ring management role in one word.",
+        "answer": "manager",
+        "question": "Why test after restoration?",
+        "choices": [
+          "The forwarding topology changes again",
+          "IP addresses always disappear",
+          "All clocks reset"
+        ],
+        "why": "Recovery of the physical link is another transition.",
+        "tip": "A stable manager state should agree with the physical ring drawing. Confirm which ports belong to the ring, which devices participate and how the implementation coordinates a recovered link before approving the topology.",
+        "solution": "The Media Redundancy Manager supervises the MRP ring. Clients participate in the topology according to their configured roles."
+      },
+      {
+        "title": "Device Level Ring",
+        "intro": "DLR is associated with EtherNet/IP ring deployments. An active supervisor manages ring operation. Check device participation and supported topology before assuming two Ethernet sockets imply ring capability.",
+        "record": "One device has two unrelated network ports",
+        "meaning": "Port count alone cannot establish DLR support.",
+        "task": "Enter the abbreviation for Device Level Ring.",
+        "answer": "DLR",
+        "question": "Which evidence establishes support?",
+        "choices": [
+          "Device profile and firmware documentation",
+          "Two sockets",
+          "LED color"
+        ],
+        "why": "Ring supervision requires specific forwarding behavior.",
+        "tip": "A two-port device may internally bridge frames, expose two independent IP stacks or participate in a supported ring. These behaviors have different implications for loops and recovery. Check the exact device variant.",
+        "solution": "The initial letters of Device Level Ring form DLR. Two ports alone do not prove support for the protocol."
+      },
+      {
+        "title": "Parallel Redundancy Protocol",
+        "intro": "PRP uses parallel independent LANs. A doubly attached node sends redundant copies and the receiver discards duplicates. Each LAN must have sufficient capacity and independence to carry the full protected workload.",
+        "record": "A 12 Mb/s application is replicated onto LAN A and B",
+        "meaning": "Each LAN carries roughly 12 Mb/s before additional overhead.",
+        "task": "Aggregate payload across both LANs in Mb/s?",
+        "answer": "24",
+        "question": "What is essential for independent paths?",
+        "choices": [
+          "Separate failure domains",
+          "A shared critical uplink",
+          "One overloaded switch"
+        ],
+        "why": "A shared dependency can disrupt both copies.",
+        "tip": "A shared power supply or shared physical cable route can defeat two otherwise independent PRP networks. Track failure domains from the endpoint interfaces through both complete paths.",
+        "solution": "Each independent LAN carries a full 12 Mb/s payload copy. Together they carry 24 Mb/s before headers, while useful application throughput stays at 12."
+      },
+      {
+        "title": "High-availability Seamless Redundancy",
+        "intro": "HSR sends copies in both directions around a supported ring. Participating nodes forward and eliminate duplicates according to protocol rules. Account for duplicated traffic and the supported node count.",
+        "record": "Two copies travel around opposite sides",
+        "meaning": "An endpoint can accept the first valid arrival.",
+        "task": "How many directions receive a redundant frame pair?",
+        "answer": "2",
+        "question": "What distinguishes HSR from PRP?",
+        "choices": [
+          "Redundant paths around a ring",
+          "Two independent parallel LANs only",
+          "No duplicate handling"
+        ],
+        "why": "HSR uses opposite ring directions while PRP commonly uses independent LANs.",
+        "tip": "Duplicate elimination protects applications from receiving multiple copies. Verify how ordinary single-attached devices connect through supported redundancy equipment. Do not assume an ordinary switch can substitute for an HSR participant.",
+        "solution": "An HSR node sends one copy in each of two directions. The destination accepts the first valid copy and discards the duplicate."
+      },
+      {
+        "title": "Availability evidence",
+        "intro": "Availability depends on failure frequency and restoration duration. Measure interruption at the consuming application. Successful delivery during one link failure does not prove tolerance of simultaneous power loss or a shared software defect.",
+        "record": "One missed sample during a link test",
+        "meaning": "Record the sample interval, quality and elapsed time before accepting the result.",
+        "task": "One minute downtime over 100 minutes. Availability percent?",
+        "answer": "99",
+        "question": "Which test complements failure testing?",
+        "choices": [
+          "Restoration under representative load",
+          "Changing labels",
+          "Removing timestamps"
+        ],
+        "why": "Rejoining links and relearning paths can interrupt service too.",
+        "tip": "Record the service interruption when a link fails, the system stabilizes and the link returns. A report containing only the first transition can overlook a second disruption during restoration.",
+        "solution": "The service was available for 100 − 1 = 99 minutes. Divide by 100 observed minutes and multiply by 100 to obtain 99%."
+      }
+    ]
+  },
+  {
+    "name": "OT segmentation",
+    "story": "A production site needs quality reports in a business application. Start from the approved data contract, classify the assets and document the small number of necessary exchanges. Model everything in a disconnected lab before any site engineering review.",
+    "path": [
+      "Cell",
+      "Supervision",
+      "OT boundary",
+      "DMZ",
+      "Enterprise"
+    ],
+    "subtitle": "Map a controlled data exchange",
+    "items": [
+      {
+        "title": "Asset inventory",
+        "intro": "An asset record should identify function, physical location, owner, software lifecycle, communication dependencies and recovery source. Use existing documentation and approved passive records for fragile equipment. Confirm discrepancies with the owner.",
+        "record": "Two controllers share a model but have different firmware",
+        "meaning": "Compatibility and recovery requirements may differ.",
+        "task": "Which field identifies the responsible party? Enter owner or mask.",
+        "answer": "owner",
+        "question": "What supports replacement planning?",
+        "choices": [
+          "Firmware and backup compatibility",
+          "Cable color alone",
+          "Lease time only"
+        ],
+        "why": "Compatible versions are needed to restore the application correctly.",
+        "tip": "An inventory entry should identify which backup matches a device revision and who can authorize restoration. Cross-check existing cabinet records against the approved engineering project before relying on a part number alone.",
+        "solution": "The owner field identifies who is accountable for the asset. A network mask describes an address boundary and cannot establish responsibility."
+      },
+      {
+        "title": "Zones and conduits",
+        "intro": "A zone groups assets with common security requirements. A conduit describes controlled communications between zones. IEC 62443 uses these concepts to organize risk-based requirements. A VLAN is one possible implementation detail.",
+        "record": "Cell controllers and an enterprise dashboard have different trust requirements",
+        "meaning": "Document the approved reporting exchange as a conduit.",
+        "task": "Name the connection between zones in this model.",
+        "answer": "conduit",
+        "question": "What determines a zone boundary?",
+        "choices": [
+          "Risk and shared requirements",
+          "Alphabetical order",
+          "Number of ports only"
+        ],
+        "why": "Function, consequence and trust inform the grouping.",
+        "tip": "Two devices can share an address range while requiring different security treatment. Start with functional dependency and consequence, then check whether the proposed network can enforce the intended zone boundaries.",
+        "solution": "A zone groups assets with common security requirements. A conduit describes the controlled communication between zones."
+      },
+      {
+        "title": "Industrial DMZ services",
+        "intro": "Place an intermediary between trust domains when business exchange does not require direct access. Terminate each session independently. Specify credentials, permitted operations, queue limits and failure reporting for each side.",
+        "record": "OT publishes to a relay and MES retrieves separately",
+        "meaning": "There are two independently authorized conversations.",
+        "task": "How many sessions are modeled for one exchange?",
+        "answer": "2",
+        "question": "Which component buffers disconnected transfers?",
+        "choices": [
+          "Relay",
+          "Passive cable",
+          "VLAN label"
+        ],
+        "why": "An intermediary can store and forward approved records.",
+        "tip": "A reporting relay can validate a record, store its identifier and make it available through a separate session. Define duplicate handling and maximum backlog so an outage does not create incorrect production totals.",
+        "solution": "The publisher opens one session to the relay. MES uses its own second session to retrieve the data. Neither requires an end-to-end PLC session from MES."
+      },
+      {
+        "title": "Remote maintenance governance",
+        "intro": "An approved support process identifies the engineer, system owner, scope and expiry. Use managed access paths, strong authentication and session records. Coordinate changes with production and document restoration criteria.",
+        "record": "A maintenance window ends at 15:30",
+        "meaning": "Review outstanding sessions and temporary permissions at closure.",
+        "task": "A 60-minute window starts at 14:15. End in HH:MM?",
+        "answer": "15:15",
+        "question": "What limits persistent access?",
+        "choices": [
+          "Time-bound approval",
+          "A shared permanent account",
+          "Untracked exceptions"
+        ],
+        "why": "A defined end time supports review and removal.",
+        "tip": "Record a maintenance request with an identified owner, approved destination, permitted actions and end time. At closure, reconcile the work record against the approved scope and verify return to normal service.",
+        "solution": "Add one hour to 14:15. The resulting 15:15 boundary is when the authorized window ends. Include verification time within that window."
+      },
+      {
+        "title": "Backup and recovery",
+        "intro": "A backup must include compatible firmware information, device configuration, dependencies and application data according to the recovery plan. Protect copies and periodically restore them on representative isolated hardware.",
+        "record": "Restore target 45 minutes, measured 52 minutes",
+        "meaning": "The exercise misses the target by seven minutes.",
+        "task": "Measured 42 minutes against 30. Excess in minutes?",
+        "answer": "12",
+        "question": "What demonstrates a usable backup?",
+        "choices": [
+          "Successful validated restore",
+          "File size alone",
+          "Recent filename"
+        ],
+        "why": "A restore test verifies dependencies that file existence cannot.",
+        "tip": "A recovery set can depend on application licenses, hardware revisions and offline configuration exports. Check that an authorized team can locate the correct versions even while normal network services are unavailable.",
+        "solution": "Compare the measured recovery with the objective. 42 − 30 = 12 minutes over the target. A successful restore alone misses this criterion."
+      }
+    ]
+  },
+  {
+    "name": "Production data",
+    "story": "A packaging line sends good and reject counts to a historian and MES. Track a single event from its source through storage and reconciliation. State how quality, duplicates, resets and shift boundaries affect each number.",
+    "path": [
+      "PLC",
+      "Collector",
+      "Historian",
+      "ERP exchange",
+      "Reconciliation"
+    ],
+    "subtitle": "Reconcile one shift",
+    "items": [
+      {
+        "title": "Tag dictionaries",
+        "intro": "A data dictionary records each tag’s source, type, engineering unit, precision, sample behavior and validity rules. Include an asset identifier so identical signal names on different lines stay distinct.",
+        "record": "L7.Filler.Speed measured in bottles per minute",
+        "meaning": "The unit determines the conversion needed for hourly reporting.",
+        "task": "120 bottles per minute for ten minutes. Total?",
+        "answer": "1200",
+        "question": "What distinguishes identical tag names across lines?",
+        "choices": [
+          "Asset namespace",
+          "Identical formatting",
+          "Screen brightness"
+        ],
+        "why": "A stable hierarchical identifier preserves ownership and meaning.",
+        "tip": "A tag called Speed may mean revolutions per minute on one line and packages per minute on another. Include units, source, device location and scale in the shared data contract.",
+        "solution": "For a constant rate, multiply by elapsed time in matching units. 120 bottles per minute × 10 minutes = 1200 bottles."
+      },
+      {
+        "title": "Historian deadbands",
+        "intro": "A deadband suppresses small changes relative to a reference. Document whether the threshold is absolute or percentage and whether a periodic refresh is enforced. Recording fewer points can hide short deviations.",
+        "record": "Last recorded 50, absolute threshold at least 2",
+        "meaning": "51 is suppressed. 52 reaches the threshold.",
+        "task": "Reference 70 and positive threshold of at least 3. First recorded value upward?",
+        "answer": "73",
+        "question": "What can a large deadband hide?",
+        "choices": [
+          "Small process changes",
+          "A switch MAC",
+          "The DNS suffix"
+        ],
+        "why": "Suppression changes which measurements appear in history.",
+        "tip": "A percentage deadband may use the engineering range rather than the previous sample. A 1% threshold on a 0–500 range is five units. Confirm the vendor’s definition and whether equality counts.",
+        "solution": "With an inclusive positive threshold, add 3 to the last recorded 70. A sample of 72 remains inside the band, while 73 reaches the trigger."
+      },
+      {
+        "title": "Counter rollover",
+        "intro": "A finite unsigned counter wraps after its maximum value. With one confirmed wrap, add the modulus to the new value and subtract the old one. Distinguish rollover from a maintenance reset using independent context.",
+        "record": "Eight-bit count moves from 250 to 4",
+        "meaning": "256 + 4 − 250 gives ten increments.",
+        "task": "Eight-bit counter moves from 254 to 3 with one wrap. Delta?",
+        "answer": "5",
+        "question": "What invalidates this simple calculation?",
+        "choices": [
+          "An intervening reset",
+          "Stable counting",
+          "Known modulus"
+        ],
+        "why": "A reset changes the starting point independently of production.",
+        "tip": "A restart flag, batch boundary or operator reset changes the interpretation of a falling count. If multiple wraps are possible between samples, the two observed endpoints cannot determine an exact total.",
+        "solution": "An eight-bit counter has 256 states. Count 254 → 255 → 0 as two increments, then three more to reach 3. Total change is 5."
+      },
+      {
+        "title": "Store and forward",
+        "intro": "A durable queue decouples collection from downstream availability. Backlog drains at consumption rate minus continuing arrivals. Set limits and alarms before storage is exhausted and retain stable event identifiers when retrying.",
+        "record": "600 pending, 30 consumed and 10 arriving each minute",
+        "meaning": "Net drain is twenty per minute, requiring thirty minutes.",
+        "task": "120 pending, drain 15 per minute. Minutes?",
+        "answer": "8",
+        "question": "What prevents backlog reduction?",
+        "choices": [
+          "Consumption equals arrivals",
+          "A larger service rate",
+          "Fewer new records"
+        ],
+        "why": "Equal rates leave no spare capacity for older records.",
+        "tip": "At twenty records per minute a fifteen-minute outage creates 300 records. If service resumes at thirty records per minute, the spare ten per minute clears the backlog in thirty minutes.",
+        "solution": "Divide the backlog by the net drain rate. 120 ÷ 15 = 8 minutes. If arrivals increase, recalculate using consumption minus arrivals."
+      },
+      {
+        "title": "MES reconciliation",
+        "intro": "Separate good units, rejects, rework and scrap according to the agreed accounting model. Match event IDs and source timestamps to the correct work order. Compare totals only across consistent shift and unit boundaries.",
+        "record": "480 good and 20 rejects with no rework",
+        "meaning": "Total output is 500 and first-pass yield is 96%.",
+        "task": "90 good units out of 100. Yield percent?",
+        "answer": "90",
+        "question": "Why keep source time?",
+        "choices": [
+          "Assign events to the correct production window",
+          "Replace event IDs",
+          "Increase link bandwidth"
+        ],
+        "why": "Delayed delivery can cross a shift boundary.",
+        "tip": "A record produced at 13:59 may arrive after a shift change at 14:00. Use a documented time-zone rule and stable event identifiers to reconcile delayed production without double counting.",
+        "solution": "Divide the 90 good units by 100 total units and multiply by 100. Use counts from the same production window and avoid duplicate events."
+      }
+    ]
+  },
+  {
+    "name": "Site acceptance",
+    "story": "A field team submits a release packet for an isolated training line. Verify the drawing, configuration, performance, exceptions and restoration evidence. Actual commissioning needs qualified site personnel and formal approval beyond this course.",
+    "path": [
+      "Design",
+      "FAT",
+      "SAT",
+      "Rollback",
+      "Handover"
+    ],
+    "subtitle": "Prepare the acceptance report",
+    "items": [
+      {
+        "title": "Design review",
+        "intro": "Trace each approved service through physical and logical diagrams. Resolve inconsistent port labels, overlapping allocations and unknown ownership before installation. Include cable identifiers and both endpoint names in controlled drawings.",
+        "record": "Drawing shows VLAN 30, port schedule shows 20",
+        "meaning": "Reconcile the expected domain before accepting either record.",
+        "task": "How many cable endpoints should a point-to-point schedule identify?",
+        "answer": "2",
+        "question": "What resolves conflicting documents?",
+        "choices": [
+          "Approved revision and owner review",
+          "Guess the newer label",
+          "Use both VLANs automatically"
+        ],
+        "why": "A controlled design defines the intended state.",
+        "tip": "Read the cabinet schedule and logical design together. A correct IP address on the wrong access VLAN can leave a device isolated. Capture the reviewed revision and the approved correction in the work package.",
+        "solution": "A point-to-point cable has two ends. Each needs an equipment identifier and a precise port or patch-panel position."
+      },
+      {
+        "title": "Factory acceptance testing",
+        "intro": "FAT exercises representative equipment and approved test cases before site installation. Capture initial configuration, expected behavior, observed result and deviations. A bench result does not validate site cabling or environmental limits.",
+        "record": "18 of 20 required cases passed",
+        "meaning": "Two unresolved cases remain for disposition.",
+        "task": "32 required tests and 29 passed. Outstanding?",
+        "answer": "3",
+        "question": "Where is the initial controlled integration test typically performed?",
+        "choices": [
+          "Factory or integration lab",
+          "Only after permanent release",
+          "In the DNS database"
+        ],
+        "why": "The controlled environment exposes integration issues before installation.",
+        "tip": "A useful factory test preserves input conditions, equipment versions and event timestamps. Follow failed checks through correction and retest. Repeating only successful cases does not close outstanding deviations.",
+        "solution": "Subtract accepted tests from required tests. 32 − 29 = 3 outstanding. These could be failed, blocked or still unexecuted."
+      },
+      {
+        "title": "Site acceptance testing",
+        "intro": "SAT confirms actual installed links, addressing, application data and recovery against approved criteria. Site-specific power, interference and operational dependencies can differ from the factory setup. Coordinate witnesses and safe test conditions.",
+        "record": "A cabinet uplink exceeds the approved loss budget",
+        "meaning": "Hold that item for physical review and retest.",
+        "task": "Measured 9 dB against 7 dB maximum. Excess dB?",
+        "answer": "2",
+        "question": "What needs site verification?",
+        "choices": [
+          "Installed cable performance",
+          "Only the original drawing",
+          "Only the vendor logo"
+        ],
+        "why": "Installed paths can differ from design assumptions.",
+        "tip": "Compare each installed component with the approved baseline. A substituted transceiver can change the optical budget even when the original factory test passed. Record deviations and retest affected functions.",
+        "solution": "Measured loss exceeds the maximum by 9 − 7 = 2 dB. Record the exception and repeat the acceptance measurement after corrective work."
+      },
+      {
+        "title": "Rollback decisions",
+        "intro": "Set a decision point before the maintenance window closes. Reserve time for restoration and verification. If the remaining work cannot fit, use the agreed escalation and rollback process instead of consuming the recovery margin.",
+        "record": "Window ends 18:00, restore 35 min, verify 15 min",
+        "meaning": "The latest decision point is 17:10 before contingency.",
+        "task": "Window ends 16:00, reserve 45 minutes. Latest HH:MM?",
+        "answer": "15:15",
+        "question": "What belongs in the reserve?",
+        "choices": [
+          "Restore and validation time",
+          "Only file copy time",
+          "Only the first reboot"
+        ],
+        "why": "Restoration is incomplete until service is verified.",
+        "tip": "Work backward from the release deadline. Include the time needed for operations to confirm valid application data after restoration. A configuration reload alone is insufficient evidence of readiness.",
+        "solution": "Subtract the entire restore and verification reserve from 16:00. The decision is due by 15:15, before the remaining window becomes too short."
+      },
+      {
+        "title": "Operations handover",
+        "intro": "Transfer approved as-built records, recovery instructions, contact details, maintenance ownership and open exceptions. Demonstrate alarms, stale data handling and routine health checks. Final acceptance belongs to the authorized site team.",
+        "record": "A release record lacks a named support owner",
+        "meaning": "Resolve escalation responsibility before closing the handover.",
+        "task": "What document reflects the actual installation? Enter as-built.",
+        "answer": "as-built",
+        "question": "What confirms a team can operate the system?",
+        "choices": [
+          "Witnessed operational demonstration",
+          "A green light alone",
+          "An unsigned checklist"
+        ],
+        "why": "Operators need evidence that routine and abnormal states are understood.",
+        "tip": "A final handover includes the signed test record, support contacts, recovery copies and unresolved risk ownership. Demonstrate how operators recognize stale information and where they should report unexpected behavior.",
+        "solution": "An as-built drawing captures the actual installed ports, labels and connections after approved deviations. Retain a revision and named owner."
+      }
+    ]
+  }
+]
