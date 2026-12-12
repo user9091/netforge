@@ -1,6 +1,8 @@
 import React,{useState,useEffect,useRef} from 'react'
 import {createRoot} from 'react-dom/client'
 import {Network,Layers,Globe,Server,ShieldCheck,Cpu,Factory,Trophy,Workflow,Video,BookOpen,FlaskConical,Library,Search,Moon,Sun,ChevronDown,Clock3,Bookmark,Play,Pause,RotateCcw,Maximize,Minimize,Check,X,Menu,ArrowLeft,Terminal,BrainCircuit,GraduationCap,BookMarked,Activity,PanelLeft,ChevronRight,LockKeyhole,BookText} from 'lucide-react'
+import {Lesson} from './Lesson'
+import readings from './readings.json'
 import FactoryLab from './Factory'
 import {Device} from './Art'
 import {Lab,Quiz,Feedback} from './Labs'
@@ -65,13 +67,18 @@ useEffect(()=>{try{localStorage.netforge=JSON.stringify(saved)}catch{}document.d
 useEffect(()=>{let key=e=>{if(e.key==='Escape'){menu(false);find(false);account(false)}if((e.key==='/'&&!['INPUT','SELECT'].includes(e.target.tagName))||((e.ctrlKey||e.metaKey)&&e.key==='k')){e.preventDefault();type('');find(true)}};document.addEventListener('keydown',key);return ()=>document.removeEventListener('keydown',key)},[])
 function go(i,t=0){let slug=Object.keys(routes).find(k=>routes[k]===i);history.replaceState(null,'',location.pathname+location.search+(slug?'#'+slug:''));update({lesson:i});show('Course');toggle(moduleOf(i));setTab(t);find(false);menu(false);account(false);window.scrollTo(0,0)}
 function nav(p){history.replaceState(null,'',location.pathname+location.search+(p==='Simulator'?'#simulator':''));show(p);type('');find(false);account(false);menu(false);window.scrollTo(0,0)}
+const tabs=useRef(null)
+function beginLab(){
+ setTab(1)
+ requestAnimationFrame(()=>{if(id===0)window.scrollTo(0,0);else tabs.current?.scrollIntoView?.({block:'start'})})
+}
 function pass(){if(!labs.includes(id))update({labs:[...labs,id]})}
 let [solved,solve]=useState(()=>saved.solved||[])
 function quizPass(){if(!solved.includes(id)){solve([...solved,id]);update({solved:[...solved,id]})}}
 useEffect(()=>{if(labs.includes(id)&&solved.includes(id)&&!done.includes(id))update({done:[...done,id]})},[labs,solved,id])
 const progress=<><div className="progress"><b>Course progress</b><b>{percent}%</b></div><div className="meter"><div style={{width:percent+'%'}}/></div><small>{done.length} of {data.length} lessons completed</small></>
 function results(which){let a=which==='Reference'?terms:order.map(i=>[data[i][0],which==='Labs'?data[i][5]:modules[moduleOf(i)],i])
-let matches=a.filter(([name,desc,i])=>(which!=='Bookmarks'||marks.includes(i))&&(name+' '+desc+' '+(which==='Reference'?'':modules[moduleOf(i)]+' '+data[i].slice(1,5).join(' '))).toLowerCase().includes(query.trim().toLowerCase()))
+let matches=a.filter(([name,desc,i])=>(which!=='Bookmarks'||marks.includes(i))&&(name+' '+desc+' '+(which==='Reference'?'':modules[moduleOf(i)]+' '+data[i].slice(1,5).join(' ')+' '+readings[i].title+' '+readings[i].example)).toLowerCase().includes(query.trim().toLowerCase()))
 return matches.length?matches.map(([name,desc,i])=><button className="entry" key={name} onClick={()=>go(i,which==='Labs'?1:0)}>{which==='Labs'?<FlaskConical/>:<BookOpen/>}<span><b>{name}</b><small>{desc}</small></span>{(which==='Labs'?labs:done).includes(i)?<Check className="green"/>:<ChevronRight/>}</button>):<p>{which==='Bookmarks'&&!marks.length?'Bookmark a lesson to save it here.':'No matches. Try another term.'}</p>}
 const navs=[['Course',BookOpen],['Labs',FlaskConical],['Simulator',Network],['Reference',Library]]
 return <>
@@ -92,8 +99,8 @@ return <>
 <h1>{q[0]}</h1><p className="lead">{q[1]}</p>
 {id===0&&<Topology pass={pass} complete={labs.includes(0)}/>}
 {id===3&&<Stack/>}
-<div className="tabs">{[['Overview',BookOpen],['Hands-on Lab',Terminal],['Quiz',BrainCircuit]].map(([name,I],j)=><button className={tab===j?'active':''} key={name} onClick={()=>setTab(j)}><I/>{name}{(j===1&&labs.includes(id)||j===2&&solved.includes(id))&&<Check className="green"/>}</button>)}</div>
-<article key={tab}>{tab===0?<><h2>{q[2]}</h2><p>{q[3]}</p><h3>{id===0?'The packet journey':'In practice'}</h3><p>{q[4]}</p><button className="primary" onClick={()=>setTab(1)}><Terminal/>Start lab</button></>:tab===1?<Lab id={id} pass={pass}/>:<Quiz id={id} pass={quizPass}/>}
+<div className="tabs" ref={tabs}>{[['Lesson',BookOpen],['Hands-on Lab',Terminal],['Quiz',BrainCircuit]].map(([name,I],j)=><button className={tab===j?'active':''} key={name} onClick={()=>setTab(j)}><I/>{name}{(j===1&&labs.includes(id)||j===2&&solved.includes(id))&&<Check className="green"/>}</button>)}</div>
+<article key={tab}>{tab===0?<Lesson id={id} start={beginLab}/>:tab===1?<Lab id={id} pass={pass}/>:<Quiz id={id} pass={quizPass}/>}
 {tab===1&&labs.includes(id)&&<><Feedback ok>Lab completed</Feedback><button className="primary" onClick={()=>setTab(2)}>Take quiz</button></>}
 {tab===2&&solved.includes(id)&&!labs.includes(id)&&<div><button className="soft" onClick={()=>setTab(1)}>Complete lab to finish lesson</button></div>}
 {done.includes(id)&&<div className="finish"><Feedback ok>{done.length===data.length?'Course completed! Continue with supervised hardware practice.':'Lesson completed'}</Feedback><button className="primary" onClick={()=>id!==order.at(-1)?go(order[order.indexOf(id)+1]):done.length<data.length?go(order.find(i=>!done.includes(i))):nav('Labs')}>{id!==order.at(-1)?'Next lesson':done.length<data.length?'Continue course':'Review labs'}</button></div>}

@@ -1,0 +1,1537 @@
+[
+  {
+    "title": "How a host decides where to send data",
+    "concept": "Think of an HMI asking for a production report. The HMI is the client because it initiates the request. The computer that provides the report is the server. These are roles in a conversation. The same HMI might also provide a status page to a maintenance workstation. To follow a fault, identify the initiator, destination, service and expected reply before drawing any cables.",
+    "example": "Follow a request across two networks",
+    "setup": "Use the workstation in the animation. Its address is 192.168.1.10/24. The /24 tells it that addresses beginning with 192.168.1 belong to its local network. The report server at 10.0.0.5 is outside that range. Assume both router interfaces are up and no addresses are translated.",
+    "columns": [
+      "Location",
+      "Next destination",
+      "Decision"
+    ],
+    "rows": [
+      [
+        "Workstation",
+        "192.168.1.1",
+        "The client chooses the local router as its next hop. The packet still names the report server."
+      ],
+      [
+        "Switch",
+        "Router-facing port",
+        "The switch reads the local delivery address on the frame and forwards it toward the router."
+      ],
+      [
+        "Router",
+        "10.0.0.5",
+        "The destination is directly connected on the far side. The router prepares a fresh frame for the server."
+      ],
+      [
+        "Server",
+        "10.0.0.1",
+        "The reply needs the server’s own local gateway to reach the workstation."
+      ]
+    ],
+    "reasoning": "Draw the return journey separately. A router can deliver the request successfully even when the server has no route for the reply. That is why a timeout at the workstation does not tell you which half of the conversation failed.",
+    "question": "A local printer works. The server log records the request, but the server has no route to 192.168.1.0/24 and no default route. What should you inspect first?",
+    "choices": [
+      [
+        "The server’s gateway",
+        "The request reached the server. The missing route explains why it cannot return the report. Its local gateway in this example is 10.0.0.1."
+      ],
+      [
+        "The workstation cable",
+        "The request and local printing already demonstrate that the workstation can transmit."
+      ],
+      [
+        "The file name",
+        "A wrong file name could cause an application error, but the missing return route would prevent even that error from arriving."
+      ]
+    ],
+    "prompt": "Replace the server with a printer at 192.168.1.52/24 on the same VLAN. Which device drops out of the path?",
+    "solution": "The workstation sends directly to the printer through the switch. The router can be offline and this local conversation can still work, provided neither endpoint needs a separate remote service."
+  },
+  {
+    "title": "How a switch builds its forwarding table",
+    "concept": "A MAC address identifies an interface on a local Ethernet link. A conventional 48-bit address is written as six pairs of hexadecimal digits. We use just the final pair below. A switch learns only from frames it receives. If a quiet sensor has sent nothing recently, the switch may have forgotten its location even though the cable is still connected.",
+    "example": "Reconstruct a table from three frames",
+    "setup": "Start with an empty forwarding table. Ports 1, 2 and 3 belong to VLAN 20. A fourth port belongs to VLAN 30. All four ports are operational. Read each row in order and carry the learned entries forward.",
+    "columns": [
+      "Incoming frame",
+      "What the switch learns",
+      "Where the frame goes"
+    ],
+    "rows": [
+      [
+        "AA to BB on 1",
+        "AA lives on 1",
+        "BB is unknown, so copies leave ports 2 and 3. The frame stays in VLAN 20."
+      ],
+      [
+        "BB to AA on 2",
+        "BB lives on 2",
+        "AA is already known. Only port 1 receives the reply."
+      ],
+      [
+        "AA to BB on 1",
+        "Refresh the timer for AA",
+        "BB is now known. Only port 2 receives the frame."
+      ]
+    ],
+    "reasoning": "Compare the first and third rows. The sender, recipient and cable are identical. The difference is the reply in the middle. An unknown unicast still carries one destination address, even when the switch sends copies over several links. A broadcast explicitly addresses every station in the domain.",
+    "question": "After several minutes of silence, the first frame to BB appears on two ports. The next ten frames use only one. Which explanation fits?",
+    "choices": [
+      [
+        "The entry for BB aged out and was learned again",
+        "Temporary flooding followed by stable forwarding is consistent with a quiet endpoint replying after its entry expired."
+      ],
+      [
+        "The frame crossed VLANs",
+        "Both observed ports belong to the same VLAN. Flooding stays within that domain."
+      ],
+      [
+        "The switch permanently lost its table",
+        "Subsequent selective forwarding shows that the switch can still use learned entries."
+      ]
+    ],
+    "prompt": "Imagine BB moves from port 2 to port 3 while its old entry is still present. What event corrects the table?",
+    "solution": "A frame arriving from BB on port 3 updates the learned location. Repeated rapid movement between ports deserves investigation for a loop, duplicate address or intentional redundancy mechanism."
+  },
+  {
+    "title": "Read counters before replacing hardware",
+    "concept": "Administrative state tells you whether a port is permitted to operate. Operational state tells you whether it has established a link. A port can be enabled but down. A port can also be up and delivering damaged frames. Look at changes in counters over a known interval. A large lifetime total may describe an incident from months ago.",
+    "example": "Investigate an intermittent cabinet link",
+    "setup": "Two cabinets are 400 m apart. A matched optical link runs between them, followed by a short copper patch to the operator panel. The panel loses updates when a nearby drive starts. Compare the following simulated readings collected over the same ten minutes.",
+    "columns": [
+      "Interface",
+      "Start → end",
+      "What it suggests"
+    ],
+    "rows": [
+      [
+        "Fiber uplink",
+        "0 → 0 CRC errors",
+        "No new damaged frames were counted on this receiver during the event."
+      ],
+      [
+        "Panel copper port",
+        "12 → 312 CRC errors",
+        "The receiver rejected 300 additional frames with an invalid frame check sequence."
+      ],
+      [
+        "Panel link changes",
+        "2 → 6 transitions",
+        "The link also changed state four times. Compare these timestamps with the operator report."
+      ]
+    ],
+    "reasoning": "The measurements narrow the investigation to the panel segment. They do not prove that the drive caused interference. Review routing, shielding, terminations and power with the plant team. In an approved test window, substitute one known-good patch lead and repeat the same observation before changing another variable.",
+    "question": "Both ends are enabled. One optic is 1000BASE-SX and the other is 1000BASE-LX. No carrier is present. What comes first?",
+    "choices": [
+      [
+        "Review the optical pair and fiber specification",
+        "The endpoints must agree on compatible optical signaling. Also check fiber type, polarity and the permitted optical power range."
+      ],
+      [
+        "Change the panel address",
+        "An address takes effect above the physical layer. It cannot establish an optical carrier."
+      ],
+      [
+        "Add another VLAN",
+        "A VLAN controls frame forwarding after the link is operational."
+      ]
+    ],
+    "prompt": "Can you choose an optic simply because its advertised maximum reach exceeds 400 m?",
+    "solution": "Check the full optical budget, connector losses, fiber type, speed, wavelength and receiver limits at both ends. A short run can also exceed a receiver’s maximum input power with an unsuitable long-reach optic."
+  },
+  {
+    "title": "Use the OSI model to narrow a fault",
+    "concept": "The seven layers give you a vocabulary for describing what worked. A cable carries symbols. Ethernet groups them into frames. IP carries packets across networks. Transport protocols connect applications through numbered ports. Session, presentation and application functions manage conversations, representation and the meaning of the exchanged data. A single library can perform several of these jobs.",
+    "example": "Read an incident from the bottom up",
+    "setup": "An operator can reach the historian’s web page but sees a certificate warning. Each observation below supports a specific claim. Avoid assuming that success at one layer proves every layer above it is healthy.",
+    "columns": [
+      "Evidence",
+      "Layer or function",
+      "What you can conclude"
+    ],
+    "rows": [
+      [
+        "Carrier detected",
+        "1 · Physical",
+        "The interface sees a signal. Error-free delivery remains unproven."
+      ],
+      [
+        "Correct VLAN and learned source",
+        "2 · Data link",
+        "Frames from the client reached this switch in the expected domain."
+      ],
+      [
+        "Remote TCP handshake",
+        "3–4 · Network and transport",
+        "For this exchange IP forwarding and TCP replies worked in both directions."
+      ],
+      [
+        "Certificate received",
+        "5–7 · Upper-layer functions",
+        "The remote service began a secure conversation. Identity checks can still fail."
+      ]
+    ],
+    "reasoning": "For this symptom, start with the name in the address bar, the certificate’s names, its validity dates and the client clock. Replacing the cable would be difficult to justify. If there were no carrier at all, you would instead begin with the interface and cable. Pick the starting point from the evidence.",
+    "question": "A TCP connection opens and the server returns HTTP 403. Which investigation is most relevant?",
+    "choices": [
+      [
+        "Check the application account and resource permissions",
+        "The server understood enough of the request to refuse it. Review authorization and the exact requested resource."
+      ],
+      [
+        "Replace the network adapter",
+        "The client received a valid application response, so the adapter carried this exchange."
+      ],
+      [
+        "Change the subnet mask",
+        "A reply already traversed the route. Changing addressing could disrupt other working services."
+      ]
+    ],
+    "prompt": "Where should you put TLS in an OSI incident report?",
+    "solution": "Describe the operation that failed, such as certificate validation during the secure handshake. TLS performs functions often associated with presentation and session layers. Real TCP/IP implementations rarely expose seven separate components."
+  },
+  {
+    "title": "Separate end-to-end information from local headers",
+    "concept": "A web client hands bytes to TCP. TCP may split those bytes across segments. IP carries each segment in a packet. On an Ethernet link each packet is placed inside a frame. At the receiver these wrappers are processed in reverse order. One application message can span multiple frames, so counting frames rarely tells you how many reports were sent.",
+    "example": "Compare two views of the same packet",
+    "setup": "An HMI at 10.7.20.11 contacts a report service at 10.7.30.15 across one router. There is no address translation. The endpoints use Ethernet on both sides. Compare the packet before the router with the copy leaving it.",
+    "columns": [
+      "Field",
+      "Before routing",
+      "After routing"
+    ],
+    "rows": [
+      [
+        "Ethernet source",
+        "HMI interface",
+        "Router’s outgoing interface"
+      ],
+      [
+        "Ethernet destination",
+        "Local gateway",
+        "Report server"
+      ],
+      [
+        "IPv4 endpoints",
+        "10.7.20.11 to 10.7.30.15",
+        "10.7.20.11 to 10.7.30.15"
+      ],
+      [
+        "IPv4 time to live",
+        "64",
+        "63"
+      ],
+      [
+        "TCP ports",
+        "52100 to 443",
+        "52100 to 443"
+      ]
+    ],
+    "reasoning": "The router removes the incoming frame and checks the IP destination. Decrementing the time to live also changes the IPv4 header checksum. A new frame has a fresh frame check sequence. If you compare observations by Ethernet addresses alone, the two records look unrelated. Compare the IP endpoints, ports and TCP sequence range together.",
+    "question": "A router receives a packet with time to live equal to 1 for a remote destination. What happens?",
+    "choices": [
+      [
+        "The router discards it instead of forwarding it",
+        "The forwarding step would reduce the value to zero. The router normally reports time exceeded using ICMP, subject to policy and protocol rules."
+      ],
+      [
+        "The next switch resets the value",
+        "An Ethernet switch does not replenish an IP hop limit during ordinary bridging."
+      ],
+      [
+        "TCP chooses a different destination port",
+        "TCP ports identify services and conversations. They do not control how many routers a packet may cross."
+      ]
+    ],
+    "prompt": "How much TCP data fits in a 1500-byte IPv4 packet with a 20-byte IP header and a 20-byte TCP header?",
+    "solution": "Subtract both headers to get 1460 bytes. Ethernet framing sits outside the IP packet. TCP options, tunnels or a smaller path MTU can reduce the available payload."
+  },
+  {
+    "title": "Identify a conversation from five fields",
+    "concept": "A physical port is a socket for a cable or transceiver. A transport port is a number inside a TCP or UDP header. Two services can use the same number with different transports. A firewall therefore needs the transport protocol in addition to the source address, source port, destination address and destination port. These five fields identify a flow.",
+    "example": "Two clients use the same server",
+    "setup": "Two operator stations open HTTPS sessions to a historian. By coincidence each chooses the same temporary TCP source port. Follow the endpoint pairs before deciding whether the server can tell them apart.",
+    "columns": [
+      "Traffic",
+      "Source",
+      "Destination"
+    ],
+    "rows": [
+      [
+        "Station A request",
+        "10.7.30.11 port 52000",
+        "10.7.40.8 port 443"
+      ],
+      [
+        "Station B request",
+        "10.7.30.12 port 52000",
+        "10.7.40.8 port 443"
+      ],
+      [
+        "Reply for A",
+        "10.7.40.8 port 443",
+        "10.7.30.11 port 52000"
+      ]
+    ],
+    "reasoning": "The source addresses distinguish the incoming sessions. For the reply, the endpoint pairs reverse. TCP acknowledges ranges of bytes and retransmits missing data. A receiver may wait for an earlier missing segment even when later data has arrived. An application using UDP can instead decide whether a late measurement is still useful.",
+    "question": "A rule allows TCP 443. An application attempts HTTP/3 over QUIC and cannot establish that session. Why?",
+    "choices": [
+      [
+        "The attempted connection uses UDP",
+        "QUIC normally uses UDP 443 for HTTP/3. Verify whether that transport is approved and whether the client supports a TCP fallback."
+      ],
+      [
+        "TCP and UDP share the same open socket",
+        "The number 443 can exist independently in both protocols. A TCP listener does not automatically receive UDP datagrams."
+      ],
+      [
+        "The client must also use source port 443",
+        "A typical client uses an ephemeral source port. The server listens on the service port."
+      ]
+    ],
+    "prompt": "A TCP acknowledgement arrives for a submitted batch record. Does that prove the database committed it?",
+    "solution": "It confirms transport-level receipt of bytes. Check an application response or transaction record to establish acceptance. If a response is lost, a stable transaction identifier can prevent a retry from duplicating the batch."
+  },
+  {
+    "title": "Calculate a subnet without a calculator",
+    "concept": "Each extra prefix bit halves the address block. Starting at /24 gives 256 addresses, /25 gives 128, /26 gives 64 and /27 gives 32. For a conventional LAN, two addresses identify the network and broadcast. A gateway also consumes a usable host address. Count the gateway, management interfaces and expected growth when choosing a prefix.",
+    "example": "Fit 40 devices into a site allocation",
+    "setup": "The plant assigns 10.12.8.0/24 to a new line. A cell needs 40 devices plus one gateway. A /27 provides only 30 usable addresses. A /26 provides 62. Suppose the first /26 is already reserved and the cell gets the second one.",
+    "columns": [
+      "Calculation",
+      "Result",
+      "Reason"
+    ],
+    "rows": [
+      [
+        "Mask",
+        "255.255.255.192",
+        "Two network bits in the final octet have values 128 and 64. Their sum is 192."
+      ],
+      [
+        "Block size",
+        "256 − 192 = 64",
+        "The subnet boundaries are 0, 64, 128 and 192."
+      ],
+      [
+        "Second block",
+        "10.12.8.64 to .127",
+        "The next block begins at .128. Subtract one for the current broadcast."
+      ],
+      [
+        "Usable range",
+        "10.12.8.65 to .126",
+        "After assigning .65 to the gateway and 40 hosts, 21 usable addresses remain."
+      ]
+    ],
+    "reasoning": "To classify a host, find the largest boundary that does not exceed its last octet. For .119 that is .64. The same rule works in the octet where the mask changes. For prefixes shorter than /24 you may have to calculate boundaries in an earlier octet.",
+    "question": "A panel at 10.12.8.126/26 needs to reach 10.12.8.129/26. Why does it need a router?",
+    "choices": [
+      [
+        "The second address falls in the next block",
+        "The first network ends at .127 and the next begins at .128. The shared first three octets are insufficient here."
+      ],
+      [
+        "Both addresses are broadcasts",
+        "The broadcast addresses are .127 and .191. The proposed addresses are valid hosts."
+      ],
+      [
+        "Every /26 host requires a router for local traffic",
+        "Hosts in the same subnet and Ethernet domain can communicate directly."
+      ]
+    ],
+    "prompt": "Split 10.12.8.192/26 into two equal LANs. Give both network IDs and usable ranges.",
+    "solution": "Borrow one host bit. The /27 networks start at .192 and .224. Hosts span .193–.222 and .225–.254. The broadcast addresses are .223 and .255."
+  },
+  {
+    "title": "Read an ARP exchange from the host’s perspective",
+    "concept": "A route decides which IP neighbor must receive the next frame. The neighbor table provides that neighbor’s MAC address. If the mapping is missing, an IPv4 host broadcasts an ARP request on the selected interface. The owner normally answers directly. A temporary cache avoids repeating the exchange for every packet.",
+    "example": "Compare a local read with a remote read",
+    "setup": "A workstation uses 10.7.20.50/24 with gateway 10.7.20.1. Its local controller is .10. A historian is at 10.7.30.15. Start with an empty neighbor table and assume ordinary connected and default routes with no proxy ARP.",
+    "columns": [
+      "Operation",
+      "Address resolved",
+      "What the frame carries"
+    ],
+    "rows": [
+      [
+        "Read controller",
+        "10.7.20.10",
+        "The controller’s MAC is the frame destination and its IP is the packet destination."
+      ],
+      [
+        "Read historian",
+        "10.7.20.1",
+        "The gateway’s MAC is the frame destination. The historian remains the packet destination."
+      ],
+      [
+        "Read another remote host",
+        "Cached 10.7.20.1",
+        "The same gateway mapping can serve many remote IP addresses."
+      ]
+    ],
+    "reasoning": "Now give the workstation an incorrect /16 mask. It considers 10.7.30.15 local and broadcasts for the historian itself. The router normally does not relay this broadcast into the other VLAN. The ARP request is useful evidence because it reveals the sender’s route decision before any application data leaves.",
+    "question": "The workstation repeatedly asks for 10.7.30.15 on VLAN 20. The design specifies a /24 and no additional routes. Which setting deserves attention?",
+    "choices": [
+      [
+        "The workstation’s subnet mask",
+        "A mask that is too broad makes a remote destination appear connected. Verify the actual connected route."
+      ],
+      [
+        "The historian’s database password",
+        "No Ethernet destination has been resolved yet. An application credential has not been presented."
+      ],
+      [
+        "The DNS suffix",
+        "The trace already contains the intended numeric IP. Name resolution cannot explain this local ARP choice."
+      ]
+    ],
+    "prompt": "What happens if the workstation can resolve its gateway but the historian has the wrong gateway?",
+    "solution": "The request may reach the historian while its reply fails. Inspect the historian’s route for 10.7.20.50 independently. A valid neighbor entry on the client proves only local resolution."
+  },
+  {
+    "title": "Keep lease information separate from name records",
+    "concept": "A device needs a unique address and mask before ordinary IP communication can work. DHCP can supply both plus a gateway, DNS resolver and lease lifetime. DNS answers a different question about a name. A valid DHCP lease can contain an obsolete DNS server, and a correct DNS response can point to an application that is offline.",
+    "example": "Read a commissioning worksheet",
+    "setup": "A service laptop connects to a maintenance VLAN. The client starts with a broadcast Discover. A relay on the gateway forwards the request to a central server and identifies the originating subnet. The server offers an address. The client requests the selected offer and receives an acknowledgement.",
+    "columns": [
+      "Recorded value",
+      "Example",
+      "How to interpret it"
+    ],
+    "rows": [
+      [
+        "Lease",
+        "10.7.60.118/24",
+        "The maintenance pool is .100–.150. The address is in range and avoids fixed equipment."
+      ],
+      [
+        "Router option",
+        "10.7.60.1",
+        "This is the first hop for off-subnet resources. It must be reachable on this VLAN."
+      ],
+      [
+        "Resolver option",
+        "10.7.60.8",
+        "The client sends DNS questions here. This address can differ from the DHCP server."
+      ],
+      [
+        "A record",
+        "reports.example → 10.7.40.9",
+        "The returned IPv4 address must match the intended report service."
+      ]
+    ],
+    "reasoning": "If a name still resolves to the previous server after a move, compare the authoritative answer with the client’s cached answer. DNS records have a cache lifetime. Renewing a DHCP lease does not necessarily remove a cached DNS record. Record which service supplied each value before making changes.",
+    "question": "The laptop has the expected lease. A test service responds by IP, but a lookup for its full name times out. Which evidence would help most?",
+    "choices": [
+      [
+        "The configured resolver and its reachability",
+        "A timeout suggests no usable reply from the resolver. Check the approved path for DNS traffic and whether the resolver is responding."
+      ],
+      [
+        "The DHCP pool size",
+        "An exhausted pool affects new leases. This client already has the expected address and IP connectivity."
+      ],
+      [
+        "The report server’s web page title",
+        "The lookup fails before a connection by name can reach the page."
+      ]
+    ],
+    "prompt": "How would a DNS response of NXDOMAIN change the investigation?",
+    "solution": "A resolver replied that the queried name does not exist. Check spelling, the full domain name, the selected DNS view and the authoritative zone. Distinguish a negative answer from silence."
+  },
+  {
+    "title": "Translate an endpoint schedule into switch settings",
+    "concept": "A port plan ties together a cabinet label, switch interface, endpoint and VLAN. The VLAN ID determines which Ethernet broadcast domain receives untagged traffic. The VLAN name helps a technician read the configuration. Matching the name on two switches does not make different numeric VLAN IDs equivalent. The endpoint’s IP subnet must also match the design for that domain.",
+    "example": "Prepare a spare panel connection",
+    "setup": "An isolated training switch needs an untagged HMI on Gi0/2 in VLAN 20. Confirm the cable label first. The following Cisco-style example starts in global configuration mode. Each change affects the current configuration context. Use the lab console afterward to practice on Gi0/1.",
+    "columns": [
+      "Command",
+      "Context",
+      "Effect"
+    ],
+    "rows": [
+      [
+        "vlan 20",
+        "Global",
+        "Create or select the local VLAN."
+      ],
+      [
+        "name CONTROL",
+        "VLAN",
+        "Label the VLAN so the port list is easier to audit."
+      ],
+      [
+        "exit",
+        "VLAN",
+        "Return to global configuration mode."
+      ],
+      [
+        "interface Gi0/2",
+        "Global",
+        "Select the physical panel connection."
+      ],
+      [
+        "switchport mode access",
+        "Interface",
+        "Choose an endpoint-facing access link."
+      ],
+      [
+        "switchport access vlan 20",
+        "Interface",
+        "Associate ordinary untagged traffic with VLAN 20."
+      ],
+      [
+        "no shutdown",
+        "Interface",
+        "Permit operation. Carrier still depends on the attached hardware."
+      ]
+    ],
+    "reasoning": "After leaving configuration mode, compare show vlan brief with the port schedule. Then check operational status and whether the panel’s source MAC appears on the expected port in VLAN 20. These are three independent checks. Configuration membership, physical link and observed traffic answer different questions.",
+    "question": "The HMI is listed under CONTROL and the link is up. It has address 10.7.30.11/24 but its peers use 10.7.20.0/24. What is missing?",
+    "choices": [
+      [
+        "An address consistent with the cell subnet",
+        "The switch classifies Ethernet frames. Assigning the port to a VLAN does not automatically rewrite a static address on the panel."
+      ],
+      [
+        "A trunk to the panel",
+        "The panel sends untagged traffic and the port already belongs to the correct domain."
+      ],
+      [
+        "A longer VLAN name",
+        "Names help identify configuration. The numeric membership is already correct."
+      ]
+    ],
+    "prompt": "What evidence would you keep before saving an approved switch change?",
+    "solution": "Keep the previous configuration, the intended and actual port assignments, link status, learned MAC, successful application test and a tested rollback procedure. Check the vendor’s persistence behavior before assuming changes survive a reboot."
+  },
+  {
+    "title": "Trace an 802.1Q tag across two switches",
+    "concept": "An access switch classifies an ordinary untagged frame on ingress. When the frame crosses a tagged uplink, the switch inserts an 802.1Q field carrying the VLAN identifier. The receiving switch uses the identifier to select the correct forwarding domain. It normally removes the tag before sending to an untagged access endpoint.",
+    "example": "Find the missing VLAN on an uplink",
+    "setup": "Cabinet A has a panel in VLAN 20. Cabinet B has its controller in the same VLAN. Both switches also carry a maintenance VLAN 10. Both endpoints have correct /24 addresses. Maintenance works across the uplink, yet the panel cannot resolve the controller’s MAC.",
+    "columns": [
+      "Check",
+      "Cabinet A",
+      "Cabinet B"
+    ],
+    "rows": [
+      [
+        "Access assignment",
+        "Panel on VLAN 20",
+        "Controller on VLAN 20"
+      ],
+      [
+        "Trunk state",
+        "Operational",
+        "Operational"
+      ],
+      [
+        "Allowed VLANs",
+        "10,20",
+        "10"
+      ],
+      [
+        "Native VLAN",
+        "999",
+        "999"
+      ]
+    ],
+    "reasoning": "The working maintenance conversation confirms the uplink can carry VLAN 10. It says nothing about VLAN 20. Compare the allowed list, locally active VLANs and spanning-tree forwarding state on each side. The VLAN 20 mismatch is enough to explain the symptom. In an approved change, preserve every other required VLAN when correcting the list.",
+    "question": "After VLAN 20 is allowed at both ends, it appears under allowed VLANs but is absent from the active VLAN list on B. What comes next?",
+    "choices": [
+      [
+        "Check the local VLAN database on B",
+        "An allowed list is a filter. The switch also needs an active local VLAN before it can forward that domain."
+      ],
+      [
+        "Set VLAN 20 as native on A only",
+        "A one-sided native VLAN change can classify untagged traffic into different domains at the two ends."
+      ],
+      [
+        "Replace both optics",
+        "Other VLANs already cross the same operational link. The discrepancy is specific to VLAN state."
+      ]
+    ],
+    "prompt": "Why compare native VLAN behavior even when all intended data VLANs are tagged?",
+    "solution": "Some configurations still receive untagged frames. If one switch associates them with a different VLAN, those frames can enter an unintended domain. Verify both the native VLAN ID and whether the platform tags native traffic."
+  },
+  {
+    "title": "Work out which redundant port will discard",
+    "concept": "In a spanning tree, switches advertise their view of the topology using bridge protocol data units. The lowest bridge ID wins the root election. Every other bridge chooses a root port with the best path toward that root. Each segment also needs a designated bridge. An alternate port can receive control information while discarding normal user traffic.",
+    "example": "Change one cost in a triangle",
+    "setup": "A is the root. B has a lower bridge ID than C. The path costs below are illustrative units. Start with three equal links, then increase the cost of C’s direct link toward A. Recalculate the total path cost before using a bridge ID tie-breaker.",
+    "columns": [
+      "Path from C",
+      "Initial cost",
+      "After the change"
+    ],
+    "rows": [
+      [
+        "C directly to A",
+        "10",
+        "30"
+      ],
+      [
+        "C through B to A",
+        "10 + 10 = 20",
+        "10 + 10 = 20"
+      ],
+      [
+        "Selected root path",
+        "C to A",
+        "C to B to A"
+      ]
+    ],
+    "reasoning": "Initially B and C advertise equal root costs on their shared link. B wins the designated role by bridge ID and C’s port toward B is alternate. After the change, the route through B costs less than C’s direct route. C now uses B as its root port and its direct link to A becomes the alternate. A physically shorter route can therefore lose.",
+    "question": "A technician sees a healthy port in discarding state on a redundant switch link. What should they establish first?",
+    "choices": [
+      [
+        "Whether the port matches the intended alternate path",
+        "A deliberate alternate protects the topology. Compare the elected root, advertised costs and current roles with the drawing."
+      ],
+      [
+        "Whether to declare it an endpoint port",
+        "A switch-to-switch link participates in the topology. Treating it as an edge can introduce a transient loop."
+      ],
+      [
+        "Whether its IP lease has expired",
+        "Spanning-tree port roles are chosen by bridge information, independently of host leases."
+      ]
+    ],
+    "prompt": "What happens if B loses its direct link to A after the cost change?",
+    "solution": "The remaining physical path is B through C to A. After convergence C must forward on its direct link to A. Measure application interruption during the transition as well as the final forwarding state."
+  },
+  {
+    "title": "Read a routing table in the order a router uses it",
+    "concept": "A route includes a destination prefix and an action such as delivering on a connected interface or forwarding to another router. Several installed routes can match the same address. The router uses the longest matching prefix. Preference and metrics help decide which routes to install for a given prefix. A less specific default cannot win just because it has a smaller metric.",
+    "example": "Choose the next hop for a historian",
+    "setup": "A firewall has interfaces on VLAN 20 and VLAN 30. It also has a route to a site aggregation router. Assume policy permits the following traffic. An HMI at 10.7.20.11 sends to a historian at 10.7.30.15.",
+    "columns": [
+      "Installed prefix",
+      "Action",
+      "Match for 10.7.30.15"
+    ],
+    "rows": [
+      [
+        "10.7.20.0/24",
+        "Deliver on VLAN 20",
+        "No. This is the source subnet."
+      ],
+      [
+        "10.7.30.0/24",
+        "Deliver on VLAN 30",
+        "Yes. The first 24 bits match."
+      ],
+      [
+        "10.7.0.0/16",
+        "Via site router",
+        "Yes. Only the first 16 bits are fixed."
+      ],
+      [
+        "0.0.0.0/0",
+        "Via upstream router",
+        "Yes. This is the least specific match."
+      ]
+    ],
+    "reasoning": "The /24 wins. The firewall resolves the historian on VLAN 30 and forwards the packet there. The historian must independently select a return route, usually via its local firewall interface. A different return router can leave a stateful firewall seeing only half the conversation.",
+    "question": "A new destination is 10.7.45.9. There is no connected interface for it. Which route wins in this table?",
+    "choices": [
+      [
+        "10.7.0.0/16",
+        "The first two octets match. Neither /24 covers the third octet 45, and the /16 is more specific than the default."
+      ],
+      [
+        "10.7.30.0/24",
+        "It has a long prefix but the destination does not match that prefix."
+      ],
+      [
+        "0.0.0.0/0",
+        "The default is eligible only after all more specific matches have been ruled out."
+      ]
+    ],
+    "prompt": "What if a layer 3 switch also routes directly between VLANs 20 and 30?",
+    "solution": "Hosts using that switch as their gateway may communicate without visiting the intended firewall. Trace the actual gateways and return paths before relying on the firewall as the enforcement point."
+  },
+  {
+    "title": "Derive a rule from a service requirement",
+    "concept": "Write down who initiates the connection, which endpoint listens, the transport, the service port and the operational justification. Include a rule owner and review date. A sentence such as “SCADA needs the PLC temperature values” does not yet specify whether SCADA polls a server or a collector pushes to a broker. The initiator determines the direction of the new session.",
+    "example": "Test the boundary in both directions",
+    "setup": "An approved SCADA client at 10.7.30.12 opens an OPC UA session to 10.7.20.10 on TCP 4840. The simulated first-match policy permits this exact session and denies other new sessions. The client happens to use local port 53100.",
+    "columns": [
+      "Observation",
+      "Expected result",
+      "Reason"
+    ],
+    "rows": [
+      [
+        "Client 53100 to PLC 4840",
+        "Allow",
+        "The initiator, destination and service match the permit."
+      ],
+      [
+        "PLC 4840 to client 53100",
+        "Allow established reply",
+        "The reverse packet belongs to the tracked connection."
+      ],
+      [
+        "PLC starts a new connection to SCADA",
+        "Deny",
+        "A new session has no existing state and no matching permit."
+      ],
+      [
+        "MES requests PLC 4840",
+        "Deny",
+        "The source is outside the approved pair."
+      ]
+    ],
+    "reasoning": "Check both a permitted and a prohibited case. A positive test alone would also succeed under an overly broad policy. For each result, record the matching rule and timestamp. A transport-level permit cannot limit which OPC UA nodes a user can modify. Use application roles and certificate trust for that requirement.",
+    "question": "The expected allow rule shows zero matches. A broader deny above it increments when SCADA connects. What explains the result?",
+    "choices": [
+      [
+        "The earlier rule matches first",
+        "In this policy, evaluation stops at the first match. Review rule scope and intended order before an approved correction."
+      ],
+      [
+        "The reply needs a separate inbound permit",
+        "The initial request was denied. There is no established connection to reply to yet."
+      ],
+      [
+        "The PLC needs a different client port",
+        "The PLC is listening on the service port. The observed deny is explained by policy evaluation."
+      ]
+    ],
+    "prompt": "What should happen to a permit added for a temporary commissioning laptop?",
+    "solution": "Give it a narrow scope and an expiry. After the approved window, remove it, review any remaining sessions according to device behavior and verify that a fresh attempt is denied."
+  },
+  {
+    "title": "Build a timeline before proposing a fix",
+    "concept": "Ask which stations are affected, which operation failed and when it last worked. Keep the exact error and compare clocks before aligning records from different devices. A common failure across several clients favors a shared dependency. A single bad station can point to a local difference. Neither pattern is proof without a discriminating test.",
+    "example": "Read three reports about one outage",
+    "setup": "At the start of a shift two operator panels report stale values. The local machine display still changes. All timestamps below use a common clock. Determine the highest stage that completed successfully before the application stopped updating.",
+    "columns": [
+      "Time",
+      "Evidence",
+      "Interpretation"
+    ],
+    "rows": [
+      [
+        "08:00:01",
+        "Switch uplinks stable and no new CRC errors",
+        "The records do not suggest a physical interruption in this interval."
+      ],
+      [
+        "08:00:02",
+        "Firewall records an established TCP session",
+        "The client and server exchanged transport traffic."
+      ],
+      [
+        "08:00:03",
+        "OPC UA client rejects an expired server certificate",
+        "The secure application session could not be accepted."
+      ],
+      [
+        "08:00:04",
+        "Panels show last value with bad quality",
+        "The displayed number is historical. Its timestamp must remain visible."
+      ]
+    ],
+    "reasoning": "First validate the client clock against a trusted source. Then compare the certificate validity period and endpoint identity with the deployment records. Follow the approved renewal process if expiry is confirmed. Verify recovery using fresh source timestamps, valid quality and new application events. A green link light cannot establish those outcomes.",
+    "question": "Only one of three clients rejects an otherwise valid certificate as “not yet valid.” What comparison has the highest value?",
+    "choices": [
+      [
+        "Compare the failing client’s clock with the other two",
+        "A local clock behind the validity window can produce exactly this error. Check time synchronization before renewing a valid certificate."
+      ],
+      [
+        "Replace the common switch uplink",
+        "Two clients continue to use the shared path. The failing one received a certificate."
+      ],
+      [
+        "Disable validation",
+        "That discards identity checks and hides the underlying time problem."
+      ]
+    ],
+    "prompt": "What should an incident handover contain if the fault disappears before the technician arrives?",
+    "solution": "Record affected assets, first and last symptoms, clock offsets, precise errors, recent changes, collected counters, tests already performed and the criteria for escalation if the symptom returns. Separate observations from assumptions."
+  },
+  {
+    "title": "Turn a register map into an engineering value",
+    "concept": "A Modbus address is meaningful only with its object type. Coils and discrete inputs represent bits. Holding registers and input registers contain 16-bit words. The vendor’s table tells you which function reads the object, whether the address is a human reference or a protocol offset, how to interpret the bits and which scale converts the result to engineering units.",
+    "example": "Read a signed temperature offline",
+    "setup": "A training manual lists tank temperature at holding reference 40011. It explicitly defines 40001 as offset zero. The word is a signed 16-bit integer in tenths of a degree Celsius. A recorded response contains the hexadecimal value FFB5.",
+    "columns": [
+      "Step",
+      "Result",
+      "How to obtain it"
+    ],
+    "rows": [
+      [
+        "Object and function",
+        "Holding register, function 03",
+        "Read the object type in the manual. A similar number in an input table would require a different function."
+      ],
+      [
+        "Protocol offset",
+        "10",
+        "Subtract 40001 from 40011 using this manual’s convention."
+      ],
+      [
+        "Raw unsigned value",
+        "65461",
+        "FFB5 is the 16-bit pattern before interpreting its sign."
+      ],
+      [
+        "Signed value",
+        "−75",
+        "The high bit is set. Subtract 65536 for this two’s-complement representation."
+      ],
+      [
+        "Engineering value",
+        "−7.5 °C",
+        "Multiply the signed result by 0.1 and retain the unit."
+      ]
+    ],
+    "reasoning": "A valid protocol response can still produce a nonsense temperature. Compare the timestamp and result with the local instrument’s reading. For a 32-bit value, check the order of the two 16-bit words as well as the declared integer or floating-point format. Capture a known reference value before changing the mapping.",
+    "question": "A display reports 6546.1 °C for this sample. Which decoding step did it miss?",
+    "choices": [
+      [
+        "Signed interpretation",
+        "The displayed result is exactly 65461 multiplied by 0.1. The application applied scaling to an unsigned value."
+      ],
+      [
+        "Decimal scaling",
+        "Without scaling the display would read 65461 or −75."
+      ],
+      [
+        "TCP connection setup",
+        "The response bytes are already present. Their numerical interpretation explains this discrepancy."
+      ]
+    ],
+    "prompt": "A different manual already lists a protocol offset of 10. Should you subtract one again?",
+    "solution": "Use offset 10 directly. Applying a second conversion would select a neighboring register. Store the manual’s reference convention alongside the tag definition."
+  },
+  {
+    "title": "Read a value together with its quality and time",
+    "concept": "An OPC UA node can have a display name, a typed value and a NodeId. Display names are for people and can repeat. The NodeId identifies a node within a server’s namespace context. When commissioning a client, record the endpoint, namespace URI, identifier, data type and engineering units. A namespace index can change when a server configuration changes.",
+    "example": "Interpret a subscription report",
+    "setup": "A historian subscribes to conveyor speed. The monitored item requests sampling every 250 ms. The subscription publishes notifications every second. The server can revise requested intervals, and the queue size determines how many changes survive between publications. Review the accepted settings before estimating data completeness.",
+    "columns": [
+      "Received at",
+      "Reported sample",
+      "Operator interpretation"
+    ],
+    "rows": [
+      [
+        "14:00:01",
+        "Good · 1.4 m/s at 14:00:00.9",
+        "A recent, valid source sample supports the displayed speed."
+      ],
+      [
+        "14:00:02",
+        "Uncertain · 1.4 m/s at 14:00:00.9",
+        "Flag degraded confidence. A repeated number alone does not establish steady operation."
+      ],
+      [
+        "14:00:05",
+        "Bad · no usable value",
+        "Display the loss of valid data and preserve history separately."
+      ],
+      [
+        "14:00:08",
+        "Good · 0.0 m/s at 14:00:07.8",
+        "This is a valid measurement of zero and differs from missing data."
+      ]
+    ],
+    "reasoning": "Compare the source timestamp with the server and receipt timestamps using synchronized clocks. A fresh message can contain an older process sample. For change-only reporting, silence can also mean a steady value. Include subscription health and an agreed freshness policy when deciding whether data is stale.",
+    "question": "The dashboard sees only the last of several changes within each publishing interval. Which setting should you inspect?",
+    "choices": [
+      [
+        "Monitored-item sampling and queue size",
+        "Slow sampling can miss a change completely. A queue of one may replace earlier changes before publishing."
+      ],
+      [
+        "The certificate’s display name",
+        "The subscription is already delivering values. Identity alone does not set retention of intermediate samples."
+      ],
+      [
+        "The switch’s VLAN name",
+        "VLAN labels have no effect on application sampling or queue depth."
+      ]
+    ],
+    "prompt": "Can a read-only account still require a trusted client certificate?",
+    "solution": "Yes. Application identity and user authorization are separate decisions. Validate both endpoints and limit the authenticated user to the required nodes and operations."
+  },
+  {
+    "title": "Design for duplicates and late subscribers",
+    "concept": "An MQTT connection joins a client to a broker. Publishers submit messages to exact topic names. Subscribers supply filters that match topic levels. Topic names are case sensitive. Design the hierarchy before granting permissions so each account can be restricted to a specific plant, line and type of data.",
+    "example": "Follow a production event through a reconnect",
+    "setup": "A collector publishes a completion event on A/line7/count with event ID 8421 using QoS 1. Its link drops at the moment the acknowledgement is due. The manufacturing system must count the completed unit once even if the same event arrives twice.",
+    "columns": [
+      "Stage",
+      "Observation",
+      "Design response"
+    ],
+    "rows": [
+      [
+        "First delivery",
+        "MES receives ID 8421",
+        "Record the identity and apply the business change in a consistent transaction."
+      ],
+      [
+        "Lost acknowledgement",
+        "The sender cannot confirm delivery",
+        "A retransmission may occur after communication resumes."
+      ],
+      [
+        "Repeated delivery",
+        "MES receives ID 8421 again",
+        "Recognize the existing event and avoid incrementing the total twice."
+      ],
+      [
+        "Next delivery",
+        "ID 8422 arrives",
+        "Process a new completion under its own identifier."
+      ]
+    ],
+    "reasoning": "Choose an identifier that stays unique across restarts, such as producer identity plus a durable event ID. A retained message serves a different purpose. A broker can immediately provide the last retained value to a new subscriber. That is useful for current state, but a retained “unit completed” event can be mistaken for fresh production.",
+    "question": "A dashboard subscribing after lunch immediately shows a temperature from the morning. What should it check?",
+    "choices": [
+      [
+        "The retained flag and original sample time",
+        "The broker may provide an older retained state on subscription. Enforce a freshness threshold before calling it current."
+      ],
+      [
+        "Whether to count it as a new event",
+        "Arrival time describes delivery. The payload may describe a much earlier observation."
+      ],
+      [
+        "Whether to use a broader topic wildcard",
+        "Receiving more streams will not establish how old this sample is."
+      ]
+    ],
+    "prompt": "Which topics match A/+/temp, and which are outside its scope?",
+    "solution": "A/cell1/temp and A/cell2/temp match. A/cell1/motor/temp has an extra level. B/cell1/temp belongs to another plant. A/cell1/Temp differs by case. Test filters against a list of expected and prohibited names."
+  },
+  {
+    "title": "Trace one signal from the sensor to the control room",
+    "concept": "Consider a photoelectric sensor that detects a carton. An input module presents the signal to the controller. The PLC program evaluates it during its task cycle and updates a count. The local HMI reads the controller tag. SCADA collects the count for an overview and may forward it to a historian. Each stage can update at a different rate and each has its own failure modes.",
+    "example": "Explain why two displays disagree",
+    "setup": "A line runs at two cartons per second. The PLC maintains a cumulative total. The HMI refreshes four times per second and SCADA refreshes every two seconds. The table shows a simplified sequence with no communication fault.",
+    "columns": [
+      "Time",
+      "Controller count",
+      "What the operator can see"
+    ],
+    "rows": [
+      [
+        "10:00:00.0",
+        "1200",
+        "Both displays have just received 1200."
+      ],
+      [
+        "10:00:00.5",
+        "1201",
+        "The next local refresh shows 1201. SCADA still displays 1200."
+      ],
+      [
+        "10:00:01.5",
+        "1203",
+        "The local panel can show 1203 while the control room still shows 1200."
+      ],
+      [
+        "10:00:02.0",
+        "1204",
+        "A new supervisory sample brings the control room up to date."
+      ]
+    ],
+    "reasoning": "A gap of several counts can be normal between refreshes. A growing gap with a frozen source timestamp deserves investigation. Collecting a cumulative counter also avoids trying to capture short sensor pulses across a slow polling link. Define how resets and counter rollover will be communicated so the next system can calculate a valid difference.",
+    "question": "The PLC count and HMI are changing, but every SCADA tag for this cell has a ten-minute-old timestamp. Where would you focus?",
+    "choices": [
+      [
+        "The shared acquisition connection for this cell",
+        "Multiple stale tags share a path from the controller to the supervisory collector. Review session state, quality and the last successful update."
+      ],
+      [
+        "The carton sensor alignment",
+        "The local count continues to increase. A single sensor would also be unlikely to freeze every tag."
+      ],
+      [
+        "The speed of the HMI refresh",
+        "Changing a local display interval cannot restore a failed supervisory subscription."
+      ]
+    ],
+    "prompt": "Can the line continue running when SCADA is unavailable?",
+    "solution": "The answer depends on the documented operating mode, local controls, required alarms and safety assessment. Confirm the approved response with operations. Continued PLC execution alone does not establish permission to operate."
+  },
+  {
+    "title": "Draw the trust boundary around the data exchange",
+    "concept": "A production record often contains a work order, line identifier, time interval, good quantity and rejected quantity. Decide which system owns each field. A collector can assemble counts while MES provides the work order context. A relay can accept only the agreed record format and expose a separate retrieval endpoint. That separation limits what each client needs to reach.",
+    "example": "Reconcile a delayed batch",
+    "setup": "The collector submits record L7-391 for 480 good units and 20 rejects. The relay persists the record. MES is offline for five minutes. A retry occurs because the collector did not receive the first acknowledgement. Decide where to keep state and how to avoid counting the same batch twice.",
+    "columns": [
+      "System",
+      "Evidence to retain",
+      "Recovery behavior"
+    ],
+    "rows": [
+      [
+        "OT collector",
+        "Record ID, source time and payload",
+        "Keep a pending copy until the relay confirms durable receipt."
+      ],
+      [
+        "DMZ relay",
+        "ID and delivery status",
+        "Treat an identical retry as the same record. Flag a conflicting payload using that ID."
+      ],
+      [
+        "MES",
+        "Imported ID and business transaction",
+        "Commit once. Return the previous result for a duplicate submission."
+      ],
+      [
+        "Operations",
+        "Totals by line and interval",
+        "Reconcile 500 processed units with the corresponding source record."
+      ]
+    ],
+    "reasoning": "Separate a transport acknowledgement from confirmation that the next application stored the record. Keep original event time alongside import time so the batch stays on the correct shift. Give the collector permission to submit and MES permission to retrieve. Neither client needs general access to the other network.",
+    "question": "After recovery MES reports 960 good units, while the controller and original batch report 480. Which comparison is most useful?",
+    "choices": [
+      [
+        "Check imported event IDs and retry history",
+        "An exact doubling after a retry suggests duplicate processing. Match source identity and time interval before correcting totals."
+      ],
+      [
+        "Double the controller polling rate",
+        "Faster polling cannot reconcile an already duplicated historical transaction."
+      ],
+      [
+        "Allow MES to query every controller",
+        "Expanding network access does not solve duplicate handling and bypasses the documented exchange."
+      ]
+    ],
+    "prompt": "At 12 records per minute, how many records must a relay hold through a 45-minute outage?",
+    "solution": "The minimum backlog is 540 records. Add capacity for bursts, metadata and catch-up. A consumer draining exactly 12 per minute will never reduce the backlog while arrivals continue at the same rate."
+  },
+  {
+    "title": "Budget the whole recovery interval",
+    "concept": "A ring may restore Ethernet forwarding quickly while the application waits for a retry timer. Define success in terms of a process observation, such as the time between the last valid sample before a fault and the first valid sample afterward. Record link recovery as a separate metric so you can locate the delay instead of attributing all of it to the switch.",
+    "example": "Compare network and application recovery",
+    "setup": "An isolated acceptance rig has a 500 ms maximum interruption requirement. The test uses a common clock. The last valid sample coincides with the injected link fault. Each timestamp below is measured from that same origin.",
+    "columns": [
+      "Event",
+      "Elapsed time",
+      "Interpretation"
+    ],
+    "rows": [
+      [
+        "Backup path forwards",
+        "90 ms",
+        "Layer 2 connectivity has recovered."
+      ],
+      [
+        "Client sends its next retry",
+        "420 ms",
+        "The client spent another 330 ms waiting after forwarding returned."
+      ],
+      [
+        "First valid sample",
+        "540 ms",
+        "The reply and validation took a further 120 ms."
+      ],
+      [
+        "Acceptance limit",
+        "500 ms",
+        "The observed gap exceeds the limit by 40 ms."
+      ]
+    ],
+    "reasoning": "The timestamps are cumulative. Adding 90, 420 and 540 would double-count time. The largest interval here is the wait for a retry. Review supported settings with the equipment supplier and test under expected load. Any change to retry behavior can affect traffic and server load, especially when many clients reconnect together.",
+    "question": "Which conclusion is justified by this run?",
+    "choices": [
+      [
+        "The application missed its recovery target",
+        "The application gap was 540 ms. A fast network transition is useful evidence but cannot override the acceptance measure."
+      ],
+      [
+        "The ring took 540 ms to forward",
+        "Forwarding was observed at 90 ms. The later delay occurred higher in the system."
+      ],
+      [
+        "The test passes because the average will be lower",
+        "A maximum requirement applies to each qualifying run. A lower average cannot erase this observed breach."
+      ]
+    ],
+    "prompt": "Both uplinks follow separate cable routes but terminate on devices fed by the same cabinet supply. Which failure remains?",
+    "solution": "Loss of the shared supply can remove both paths. Include power, common enclosures, cooling, upstream devices and configuration dependencies in the failure review. Arrange approved tests for restoration as well as failover."
+  },
+  {
+    "title": "Turn the brief into a port schedule",
+    "concept": "Start with a drawing that labels every cable at both ends. Put addressing in a second document keyed by the same asset identifiers. A port schedule describes what the switch should do. An address schedule describes what each device should believe about its neighbors. A working design requires both documents to agree.",
+    "example": "Review a proposed Line 7 installation",
+    "setup": "A technician submits the following draft. The two /27 subnets each have 30 usable addresses. The firewall owns host 1 in each subnet. The single uplink carries tagged traffic and the endpoints use untagged access links. Check each row against the brief before reading the review.",
+    "columns": [
+      "Switch port",
+      "Draft assignment",
+      "Device settings"
+    ],
+    "rows": [
+      [
+        "Gi0/1",
+        "Access VLAN 20",
+        "PLC at 10.7.20.10/27 using 10.7.20.1"
+      ],
+      [
+        "Gi0/2",
+        "Access VLAN 30",
+        "HMI at 10.7.20.11/27 using 10.7.20.1"
+      ],
+      [
+        "Gi0/3",
+        "Access VLAN 30",
+        "SCADA at 10.7.30.12/27 using 10.7.30.1"
+      ],
+      [
+        "Gi0/24",
+        "Trunk allowing 20 only",
+        "Firewall subinterfaces for VLANs 20 and 30"
+      ]
+    ],
+    "reasoning": "Two discrepancies matter. The HMI believes the PLC is local, but its ARP broadcasts enter the wrong VLAN. The trunk omits VLAN 30, leaving the SCADA gateway unreachable. In the corrected design, both control endpoints share VLAN 20 and the trunk carries both intended IDs. Validate local traffic before testing routed sessions.",
+    "question": "The HMI and PLC can communicate while the firewall uplink is disconnected in an isolated lab. Is that expected?",
+    "choices": [
+      [
+        "Yes, both endpoints share one access VLAN and subnet",
+        "Their traffic is switched locally. The gateway is needed for the other subnet."
+      ],
+      [
+        "No, every Ethernet frame crosses the gateway",
+        "That would require a different topology or an additional policy device on the local path."
+      ],
+      [
+        "No, the trunk supplies the subnet mask",
+        "Here the mask is configured on the endpoints. A trunk transports tagged frames."
+      ]
+    ],
+    "prompt": "How much room remains in the control /27 after the gateway, PLC and HMI are allocated?",
+    "solution": "There are 32 total addresses, 30 conventional usable hosts and 27 remaining after those three assignments. Subtract any management, redundancy and maintenance reservations before advertising spare capacity. The separate factory builder uses /24 networks, so retain the /27 calculations on this worksheet."
+  },
+  {
+    "title": "Convert the Line 7 design into acceptance tests",
+    "concept": "First write each approved session as an initiator, a listener, a service and a reason. Assign an owner who can explain why the session exists. For every permit, create a negative test by changing exactly one field. This makes it possible to distinguish a correct rule from one that happens to allow the desired connection along with many unwanted ones.",
+    "example": "Build a test matrix for the relay",
+    "setup": "A reviewer notices that both business and supervisory systems use HTTPS. The shared service port does not make their permissions interchangeable. Each session terminates at a named application endpoint. In the simulated policy, replies are tracked and only new session attempts are listed below.",
+    "columns": [
+      "Initiator and destination",
+      "Expected result",
+      "Evidence beyond the firewall"
+    ],
+    "rows": [
+      [
+        "SCADA to PLC, TCP 4840",
+        "Permit",
+        "The approved tag returns a fresh sample under the read-only account."
+      ],
+      [
+        "SCADA to relay, TCP 443",
+        "Permit",
+        "A record with a known test ID receives a durable acknowledgement."
+      ],
+      [
+        "MES to relay, TCP 443",
+        "Permit",
+        "The same ID appears once in the test import."
+      ],
+      [
+        "MES to PLC, TCP 4840",
+        "Deny",
+        "The default deny records the attempted new connection."
+      ],
+      [
+        "SCADA to PLC, TCP 502",
+        "Deny",
+        "The correct host pair still cannot use an unapproved service."
+      ]
+    ],
+    "reasoning": "Do these checks only on the model or an approved isolated rig. A production review can also use policy analysis and authorized logs. A timeout is ambiguous because a disconnected cable can look like a deny. Identify the enforcing rule or the actual failed stage before marking a negative test successful.",
+    "question": "The MES client can retrieve records and also upload replacements using the same HTTPS session. Where should you look?",
+    "choices": [
+      [
+        "The relay’s application permissions",
+        "The network permit covers a connection. The relay must enforce which operations the MES identity may perform."
+      ],
+      [
+        "The access VLAN number",
+        "Moving the client between VLANs does not define which HTTP methods a permitted account may use."
+      ],
+      [
+        "A second permit for reply packets",
+        "The connection already completes. Adding transport access cannot restrict an application operation."
+      ]
+    ],
+    "prompt": "How would you test data integrity after a ten-minute relay outage?",
+    "solution": "Generate a known sequence of test IDs, retain source counts and timestamps, restore the service and compare each imported ID against the source. Check missing, duplicated and reordered records separately from successful reconnects."
+  },
+  {
+    "title": "Make a release decision from evidence",
+    "concept": "Before the test window, agree on each acceptance criterion, how to measure it, who witnesses the result and what triggers rollback. Include a method for restoring the last approved configuration and confirm that the backup can be read. An untested file on a laptop is weak evidence of recoverability.",
+    "example": "Review the shift handover",
+    "setup": "A commissioning engineer presents four results. One failed test concerns network isolation. Another concerns the operator’s view of process state. Consider the impact of each independently. The fastest recovery result cannot compensate for a failure elsewhere.",
+    "columns": [
+      "Requirement",
+      "Observed evidence",
+      "Decision"
+    ],
+    "rows": [
+      [
+        "Recovery within 500 ms",
+        "Valid data returns in 180 ms in this run",
+        "Pass for this run. Keep the timestamped trace."
+      ],
+      [
+        "No direct MES session to PLC",
+        "An application connection completes",
+        "Fail. Identify the unintended path and rule before retest."
+      ],
+      [
+        "Loss of communication is visible",
+        "The display keeps a healthy indicator beside an old value",
+        "Fail. Review data quality and timeout behavior."
+      ],
+      [
+        "No lost production records",
+        "Buffered IDs reconcile exactly once",
+        "Pass for the tested outage duration."
+      ]
+    ],
+    "reasoning": "Hold the release. Follow the agreed rollback procedure under site authority if its trigger is met. Preserve the failed configuration and observations for investigation. After correction, repeat both failures and the previously passing tests that share changed components. Have operations confirm the display behavior using a clearly distinguishable stale sample.",
+    "question": "The updated policy now blocks the unintended path. The display still presents yesterday’s value as current. What should the handover say?",
+    "choices": [
+      [
+        "Keep the release on hold and document the unresolved display failure",
+        "Operators still cannot distinguish live information from stale data. That acceptance criterion remains open."
+      ],
+      [
+        "Release because the network rule was corrected",
+        "The change resolves only one of two independent failures."
+      ],
+      [
+        "Replace every stale value with zero",
+        "Zero can be a valid measurement. Substituting it can conceal a loss of communication."
+      ]
+    ],
+    "prompt": "What would a concise retest record look like?",
+    "solution": "Record the test ID, configuration revision, witness, fault start, expected behavior, measured recovery, quality indication and disposition. Link the evidence and include who authorized the result. A release requires the site’s own approvals even after every simulated check passes."
+  },
+  {
+    "title": "Decide whether a frame needs to cross the bridge",
+    "concept": "Imagine two devices behind a small downstream switch that connects to port 1 of an upstream bridge. Both source MAC addresses can legitimately point to port 1. The upstream bridge stores an egress direction for each learned address. It does not need a map of the entire downstream segment to make a forwarding decision.",
+    "example": "Read the table before each frame",
+    "setup": "At the start, AA and CC are learned on port 1 in VLAN 20. BB is learned on port 2 in VLAN 20. Port 3 is also in VLAN 20. Port 4 belongs exclusively to VLAN 30. Assume no port isolation or special flooding restrictions. Consider each observation at the upstream bridge.",
+    "columns": [
+      "Frame",
+      "Lookup result",
+      "Action"
+    ],
+    "rows": [
+      [
+        "BB to CC arrives on 2",
+        "CC is on 1",
+        "Send one copy out port 1. The downstream segment delivers it to CC."
+      ],
+      [
+        "AA to CC arrives on 1",
+        "CC is also on 1",
+        "Filter the frame. Sending a copy back would add nothing to delivery."
+      ],
+      [
+        "BB to unknown DD arrives on 2",
+        "No entry in VLAN 20",
+        "Flood to 1 and 3. Port 4 belongs to a separate domain."
+      ],
+      [
+        "DD replies on 3",
+        "Learn DD on 3",
+        "Forward to the known location of BB on 2."
+      ]
+    ],
+    "reasoning": "In a stable downstream switch, the second example might never reach the upstream bridge because the downstream switch could already know both local devices. It can still appear during learning or on a shared segment. Always specify where the observation was made. The destination determines forwarding and the source updates the table.",
+    "question": "A switch shows twelve distinct MAC addresses on one port. All stay on that port and the drawing shows a downstream cabinet switch. What is the best interpretation?",
+    "choices": [
+      [
+        "Several devices share the same upstream direction",
+        "A bridge behind that link forwards frames from multiple sources. The stable mapping agrees with the drawing."
+      ],
+      [
+        "A loop is proven",
+        "A loop might cause repeated address movement. Several stable entries alone are ordinary on an uplink."
+      ],
+      [
+        "The port must be routing twelve IP subnets",
+        "The number of Ethernet sources does not reveal how many IP networks are present."
+      ]
+    ],
+    "prompt": "What changes if DD becomes silent long enough that its dynamic entry expires?",
+    "solution": "The next frame to DD is unknown again and may be flooded within VLAN 20. A reply from DD rebuilds the entry. The timeout affects the forwarding database independently of the sender’s ARP cache."
+  },
+  {
+    "title": "Recognize the signature of a returning frame",
+    "concept": "A single broadcast enters a closed ring of switches. The first bridge sends copies in both directions. The next bridges continue forwarding each copy out the other eligible ports. When a copy arrives back, a normal bridge has no per-frame history that says it has already seen this broadcast. A simple ring can circulate copies indefinitely. More complicated meshes can multiply them.",
+    "example": "Compare an open path and a forwarding cycle",
+    "setup": "Consider switches A, B, C and D connected in that order around a ring. A host on A generates one ARP request. In the RSTP example A is the root, all path costs are equal and B has a lower bridge ID than D. C therefore prefers its path via B.",
+    "columns": [
+      "Observation",
+      "Unprotected ring",
+      "Stable RSTP topology"
+    ],
+    "rows": [
+      [
+        "From A",
+        "A sends to B and D.",
+        "A still sends to B and D."
+      ],
+      [
+        "At C",
+        "Copies can arrive through both neighbors.",
+        "C accepts the copy from B. Its alternate port toward D discards ordinary data."
+      ],
+      [
+        "Back at A",
+        "Copies can return and be flooded again.",
+        "Neither path returns the broadcast to A."
+      ],
+      [
+        "Source learning",
+        "The sender may appear to move between ports.",
+        "The active tree gives each bridge one path toward the source."
+      ]
+    ],
+    "reasoning": "Notice why simply waiting for an IP time to live to expire cannot repair this problem. Bridging does not decrement an IP hop limit, and the ARP request is not an IP packet. The ring diagram stops its animation after two laps to keep the display readable. Unprotected hardware has no equivalent animation limit.",
+    "question": "A switch learns the same source alternately on two uplinks, broadcast counters accelerate and unrelated panels become slow. Which evidence should you review together?",
+    "choices": [
+      [
+        "The physical topology and spanning-tree port states",
+        "A new forwarding cycle could explain all three symptoms. Check the approved diagram, recent link changes and recorded topology events."
+      ],
+      [
+        "Only the panel’s DNS cache",
+        "A stale name record cannot explain widespread duplicate Ethernet traffic."
+      ],
+      [
+        "Only the DHCP lease duration",
+        "Lease expiry can disrupt addressing but does not explain repeated MAC movement between active uplinks."
+      ]
+    ],
+    "prompt": "Why might some redundant ports still receive BPDUs while discarding user frames?",
+    "solution": "They need control information to track topology changes and decide whether a path can safely become active. A discarding role differs from an unplugged cable. Use the ring simulator to compare a physical break with logical blocking."
+  },
+  {
+    "title": "Follow the master through a complete failure cycle",
+    "concept": "The EPSR master has a primary and a secondary ring port. Transit nodes carry the ring between them. The control VLAN provides a path for supervision while protected VLANs carry ordinary traffic. In a complete ring the secondary port can receive a returning health check even though it blocks forwarding of protected data. Distinguish these traffic classes when reading a diagram.",
+    "example": "Lose the span between B and C",
+    "setup": "Use A as master. Its primary direction is toward B and secondary direction toward D. Place a controller behind C and an operator panel behind A. The control VLAN is 4000 and the protected data VLAN is 20 in the simulator. Track the ordinary data path from the panel to the controller.",
+    "columns": [
+      "State",
+      "Data path",
+      "Control and learning behavior"
+    ],
+    "rows": [
+      [
+        "Complete",
+        "A to B to C",
+        "The returning control check confirms continuity. A blocks protected data toward D."
+      ],
+      [
+        "B–C fails",
+        "Old path interrupted",
+        "A link-down notification or missed health checks can cause the master to recognize the failure."
+      ],
+      [
+        "Failed state converged",
+        "A to D to C",
+        "The secondary path now forwards data. Affected forwarding entries must be relearned."
+      ],
+      [
+        "Complete again",
+        "A to B to C",
+        "Coordinated recovery restores the block on the secondary side before normal closed-ring forwarding resumes."
+      ]
+    ],
+    "reasoning": "The useful measurement is the gap between valid application updates, which can include detection, forwarding changes, MAC relearning and client retries. The simulator shows stable paths after convergence. Real timing depends on platform, software, ring size and load. Check the applicable Allied Telesis documentation for supported designs and configuration.",
+    "question": "Ordinary traffic works in VLAN 20, yet the master reports missing health checks on a physically intact ring. What should the review include?",
+    "choices": [
+      [
+        "Control VLAN continuity on every ring link",
+        "An omitted or mismatched control VLAN can break supervision even when a portion of the data path still works."
+      ],
+      [
+        "A new IP gateway on every transit node",
+        "The ring supervision mechanism depends on the configured Ethernet domain. Host default routes cannot repair that control path."
+      ],
+      [
+        "An assumption that the application proves ring health",
+        "A single working path does not prove that a health check can traverse the complete ring."
+      ]
+    ],
+    "prompt": "Would the same design necessarily survive simultaneous breaks at B–C and D–A?",
+    "solution": "No. The remaining links A–B and C–D form two disconnected components. Opening a logical block cannot replace a missing physical path. Treat simultaneous failures as a separate availability requirement."
+  },
+  {
+    "title": "Read a stream setup as a negotiation",
+    "concept": "A video viewer needs a description of the available tracks, an agreement about transport and a request to start delivery. A camera may advertise separate audio and video tracks. Each can need its own SETUP. For a single video track, read the server’s accepted transport carefully. A successful request for control does not establish that media packets arrived or that the viewer can decode them.",
+    "example": "Explain a successful PLAY with a blank screen",
+    "setup": "The viewer opens an RTSP 1.0 control session to a training camera on TCP 554. The lab firewall permits only that session and its replies. The viewer initially proposes separate UDP media delivery. The following is a simplified transcript of the decisions.",
+    "columns": [
+      "Exchange",
+      "Observed reply",
+      "What the reply establishes"
+    ],
+    "rows": [
+      [
+        "DESCRIBE",
+        "200 OK, SDP lists H.264",
+        "The camera describes a video track and its encoding. No pictures are required yet."
+      ],
+      [
+        "SETUP",
+        "UDP client ports 5000 and 5001",
+        "In this example the viewer expects RTP on 5000 and RTCP on 5001. These numbers were negotiated for this session."
+      ],
+      [
+        "PLAY",
+        "200 OK",
+        "The server accepted the start request. Check media arrival independently."
+      ],
+      [
+        "Viewer statistics",
+        "Zero RTP packets",
+        "The viewer has received no media to decode. Investigate the negotiated delivery path."
+      ]
+    ],
+    "reasoning": "The lab camera and viewer both support interleaving. Close the first session and negotiate RTP and RTCP on channels within the existing TCP connection. Channels 0 and 1 in this example identify framed data on that connection. They are not additional TCP ports. A lost TCP segment can delay later media while it is retransmitted, so compare latency with the application requirement.",
+    "question": "The viewer now receives thousands of RTP packets with increasing sequence numbers, but the image remains blank. Which check best distinguishes a decoding issue?",
+    "choices": [
+      [
+        "Compare the advertised codec and profile with viewer support",
+        "Media is arriving. Review decoder errors, supported profiles and whether a complete keyframe has arrived. Packet arrival alone does not guarantee a valid picture."
+      ],
+      [
+        "Assume TCP 554 is completely blocked",
+        "The camera already answered the control requests and delivered media."
+      ],
+      [
+        "Change the switch’s spanning-tree root",
+        "The observation points to content processing. There is no evidence of a topology fault."
+      ]
+    ],
+    "prompt": "Which measurements help distinguish packet loss from variation in arrival time?",
+    "solution": "Look for persistent gaps in RTP sequence numbers after allowing for reordering. Compare them with reported interarrival jitter and receiver buffer behavior. RTCP receiver reports can summarize both loss and jitter. Inspect them over the same period as the visible disturbance."
+  },
+  {
+    "title": "Track where a multicast stream is replicated",
+    "concept": "A multicast group is a destination that receivers join. The source sends one copy onto its local network. A multicast-aware switch can replicate it toward interested segments. The exact number of copies depends on the link you measure. Two viewers behind the same downstream switch may require only one copy on the upstream trunk and two on the final access links.",
+    "example": "Build a forwarding list for one group",
+    "setup": "A camera on SW1 sends a 6 Mb/s stream to 239.7.1.5 in VLAN 60. A local screen subscribes. Two more viewers behind SW2 subscribe to the same group. The trunk carries VLAN 60. Assume current snooping entries, no additional multicast-router ports and one stream with no protocol overhead included.",
+    "columns": [
+      "Link",
+      "Copies of this stream",
+      "Payload per second"
+    ],
+    "rows": [
+      [
+        "Camera to SW1",
+        "One source stream",
+        "6 Mb/s"
+      ],
+      [
+        "SW1 to local screen",
+        "One for the local listener",
+        "6 Mb/s"
+      ],
+      [
+        "SW1 to SW2",
+        "One shared by both downstream viewers",
+        "6 Mb/s"
+      ],
+      [
+        "SW2 to the two viewers",
+        "One per receiving access link",
+        "6 Mb/s per link, 12 Mb/s in aggregate"
+      ]
+    ],
+    "reasoning": "If one viewer behind SW2 leaves, the trunk must still carry the stream for the other viewer. When the last listener leaves, membership handling determines when forwarding can stop. Immediate removal is risky on a port shared by several listeners. A querier helps keep the membership information current even inside a VLAN with no multicast routing.",
+    "question": "Video works at startup. Minutes later traffic appears on unrelated ports as membership entries expire. What would you inspect?",
+    "choices": [
+      [
+        "The elected querier and refreshed group memberships",
+        "Look for periodic queries, listener reports and the switch’s unknown-multicast behavior. An expired entry can trigger flooding on some platforms."
+      ],
+      [
+        "The camera’s display resolution alone",
+        "A higher bitrate increases load, but it does not explain why the membership table aged out."
+      ],
+      [
+        "Whether each viewer needs a different group",
+        "Multiple viewers can intentionally share one group. Separate groups would undermine the intended distribution."
+      ]
+    ],
+    "prompt": "What changes when a viewer moves to another IP subnet?",
+    "solution": "An IGMP report expresses interest on the viewer’s local network. Delivering traffic between subnets also requires a supported multicast routing design, appropriate scope and policy. Ordinary unicast routing and snooping alone do not create that distribution path."
+  },
+  {
+    "title": "Distinguish offered load from available capacity",
+    "concept": "A capacity number is useful only when you specify the link, direction and time interval. A full-duplex link has separate capacity in each direction. Sum the flows crossing the same direction of the same link. Use peak video rates for synchronized bursts, include framing and control overhead, then examine normal and failed topologies separately.",
+    "example": "Size the surviving path after failover",
+    "setup": "Two production areas normally use separate uplinks. After one fails, both camera sets cross a single 100 Mb/s uplink toward the recorder. Each area has six cameras sending one 6 Mb/s peak stream each. The worksheet assumes 10% overhead on video and 18 Mb/s of other traffic already measured on the wire.",
+    "columns": [
+      "Calculation",
+      "Result",
+      "Interpretation"
+    ],
+    "rows": [
+      [
+        "One area",
+        "6 × 6 = 36 Mb/s",
+        "This is video payload for one set of cameras."
+      ],
+      [
+        "Both areas",
+        "2 × 36 = 72 Mb/s",
+        "Failover combines both sets on the same uplink."
+      ],
+      [
+        "Video with overhead",
+        "72 × 1.10 = 79.2 Mb/s",
+        "Apply the assumed factor only to video payload."
+      ],
+      [
+        "Combined peak",
+        "79.2 + 18 = 97.2 Mb/s",
+        "Nominal spare capacity is 2.8 Mb/s."
+      ]
+    ],
+    "reasoning": "The arithmetic fits a 100 Mb/s link, yet a policy requiring 20% spare capacity would limit the planned load to 80 Mb/s. This design exceeds that budget by 17.2 Mb/s. Short bursts can also fill queues even when an average looks acceptable. Review traffic shaping, link capacity and the placement of recorders before relying on queue priority.",
+    "question": "The uplink averages 55% utilization, but control messages are occasionally late during simultaneous camera keyframes. Which evidence would be most useful?",
+    "choices": [
+      [
+        "Short-interval queue occupancy, drops and control latency",
+        "A long average can hide bursts. Match queue statistics to the times of delayed messages and verify how traffic classes are mapped."
+      ],
+      [
+        "Only the daily byte total",
+        "An entire day of bytes removes the timing information needed to explain a short delay."
+      ],
+      [
+        "Only the number of configured VLANs",
+        "VLAN separation does not reserve transmission time on a shared egress link."
+      ]
+    ],
+    "prompt": "What minimum nominal capacity meets a 20% spare-capacity policy at 97.2 Mb/s?",
+    "solution": "Only 80% of capacity may be committed. Divide 97.2 by 0.8 to obtain 121.5 Mb/s. Choose a supported link rate above the requirement, verify both interfaces and test the failover path under load."
+  }
+]

@@ -8,8 +8,9 @@
   },
   "scripts": {
     "build": "sh build.sh",
-    "test": "node network.test.mjs"
+    "test": "node network.test.mjs && node lesson.test.mjs"
   },
   "name": "netforge",
-  "private": true
+  "private": true,
+  "type": "module"
 }

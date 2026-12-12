@@ -208,3 +208,48 @@ pre{overflow:auto;white-space:pre-wrap;font-size:.9rem;overflow-wrap:anywhere}.c
 .videoPanel>div{font-size:.76rem;gap:5px}.bridgePorts{gap:4px}
 .commands{display:grid;grid-template-columns:1fr 1fr}}
 @media(prefers-reduced-motion:reduce){.ringLines circle{display:none}}
+
+/* Reading layout */
+.reading{max-width:82ch}
+.reading h2{font-size:clamp(1.25rem,2vw,1.55rem);line-height:1.38}
+.reading h3{line-height:1.4;font-size:1.17rem}
+.reading p{max-width:74ch;margin-bottom:1.2em}
+.chapterTitle{scroll-margin-top:24px}
+.chapterTitle:focus{outline:none}
+.chapterTitle small{display:block;color:var(--accent);letter-spacing:.07em;text-transform:uppercase;font-size:.78rem;font-weight:700;margin-bottom:8px}
+.chapterLinks,.readingEnd,.reading summary{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.chapterLinks{gap:8px 20px;margin:12px 0 25px;padding:12px 0;border-block:1px solid var(--line)}
+.chapterLinks button,.retry{color:var(--sub);font-size:.875rem}
+.chapterLinks button{text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:4px}
+.chapterLinks button:hover{text-decoration-color:currentColor}
+.lessonTable{overflow:auto;border:1px solid var(--line);border-radius:12px;margin:22px 0}
+.lessonTable table{border-collapse:collapse;width:100%;font-size:.91rem;line-height:1.65;text-align:left}
+.lessonTable th,.lessonTable td{padding:13px 16px;vertical-align:top;overflow-wrap:anywhere}
+.lessonTable thead th{background:var(--panel);font-size:.83rem;color:var(--sub)}
+.lessonTable tbody :is(th,td){border-top:1px solid var(--line)}
+.lessonTable tbody th{font-weight:650;width:26%}
+.lessonTable td:nth-child(2){width:28%}
+.lessonTable tbody tr:hover{background:var(--panel)}
+.diagnose{border:1px solid var(--line);border-radius:13px;padding:clamp(15px,2.3vw,26px);margin:30px 0;background:var(--panel)}
+.diagnose .chapterTitle{margin:0 0 17px;font-size:1.1rem;line-height:1.55;letter-spacing:-.025em}
+.diagnosticChoice{font-size:.94rem;padding:12px 15px;display:flex;justify-content:space-between;text-align:left;border-radius:8px;background:var(--bg);border:1px solid var(--line);width:100%;margin-bottom:9px}
+.diagnosticChoice:hover,.diagnosticChoice.selected{background:var(--pale);border-color:var(--orange)}
+.diagnose>small,.diagnose .retry{margin-top:16px}
+.reading details{background:var(--panel);border-radius:9px;padding:0 17px;border:1px solid var(--line)}
+.reading summary{font-size:.93rem;list-style:none;padding:14px 0;cursor:pointer;font-weight:600}
+.reading summary::-webkit-details-marker{display:none}
+.reading summary svg:first-child{color:var(--accent)}
+.reading summary svg:last-child{margin-left:auto;transition:transform .2s}
+.reading details[open] summary svg:last-child{transform:rotate(180deg)}
+.reading details[open] p{animation:arrive .24s;margin-top:0}
+.readingEnd{margin-top:10px;justify-content:space-between}
+@media(max-width:680px){
+.reading{width:100%}.lessonTable table{font-size:.875rem;min-width:0}
+.lessonTable :is(th,td){padding:10px}
+.lessonTable thead{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden}
+.lessonTable tbody tr{display:block;padding:12px 14px}
+.lessonTable tbody tr+tr{border-top:1px solid var(--line)}
+.lessonTable tbody :is(th,td),.lessonTable td:nth-child(2){display:block;width:100%;border:0;padding:2px 0}
+.lessonTable tbody th{color:var(--accent)}
+.lessonTable td:before{display:block;content:attr(data-label);color:var(--sub);font-size:.77rem;margin-top:5px}
+.chapterLinks{gap:6px 14px}.readingEnd{gap:6px}.readingEnd .retry{font-size:.8rem}}

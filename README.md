@@ -2,6 +2,10 @@
 
 Learn industrial networking through 30 interactive lessons and a browser-based factory simulator. The course includes Ethernet, the OSI model, subnetting, VLANs, routing, firewall policies, SCADA, MES and PLC integration.
 
+## Lesson format
+
+Each lesson includes a worked example, an evidence table, a troubleshooting question with feedback for every choice, and a follow-up problem with a solution. The extra practice is optional. The existing lab and quiz still determine completion.
+
 ## Bridging, rings and video
 
 - [Ethernet bridging](https://netforgelab.vercel.app/#bridging) covers MAC learning, flooding and filtering.
@@ -24,7 +28,8 @@ Open http://localhost:3000/ for the course or http://localhost:3000/#simulator t
 
 ## Structure
 
-- app.jsx, course.js Labs.jsx and Advanced.jsx contain the course and exercises.
+- app.jsx, course.js, Labs.jsx and Advanced.jsx contain the course and exercises.
+- Lesson.jsx renders readings.json in the same stable ID order as course.js. Each troubleshooting question stores its correct answer first. The interface rotates the choices.
 - Art.jsx and Factory.jsx render the devices and factory workspace.
 - network.mjs and ring.mjs implement the simulated flows. Run npm test for routing and fault checks.
 - dist contains the static HTML, CSS, font and generated JavaScript. Run npm run build after editing the React components.
