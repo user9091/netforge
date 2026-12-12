@@ -55,3 +55,64 @@ function Server(){return <>
 </>}
 export function Device({i}){let Picture=[PC,Switch,Router,Server][i]
 return <svg viewBox="0 0 150 150" aria-hidden="true"><path d={['M3 120l64 -36 78 21-65 38z','M1 104l45 -23 101 23-42 25z','M6 104l45 -23 93 21-42 23z','M19 123l47 -26 68 16-47 26z'][i]} fill="#787687" opacity=".22"/><g stroke={ink} strokeWidth="2.6" strokeLinejoin="round"><Picture/></g></svg>}
+
+// Extra hardware for the lesson diagrams, drawn on the same 150-unit grid.
+function Controller(){return <>
+<Box x={8} y={45} w={100} d={33} h={68} c="#536379" t="#ced9df" s="#364150"/>
+{seq(5,i=><g transform={'translate('+(11+i*19)+' '+(46+i*4.75)+') skewY(14)'}>
+<rect width="18" height="66" rx="1" fill={i?'#314156':'#ebf3ef'}/>
+<rect y="5" width="18" height="8" fill={i===0?orange:'#0aa6a6'}/>
+<path d="M5 18h8m-8 6h6" stroke="#64ffab" strokeWidth="3" className="led"/>
+{seq(3,j=><rect x="4" y={33+j*9} width="10" height="6" fill="#b4c5ce"/>)}</g>)}
+<path d="M14 39l100 25m-95-29 100 25m-95-29 100 25" stroke="#657380"/>
+</>}
+function Panel(){return <>
+<Box x={17} y={28} w={104} d={16} h={79} t="#bdcfdf" c="#506075"/>
+<g transform="translate(17 28) skewY(14)">
+<rect x={7} y={7} width={89} height={58} fill="#0f2336"/>
+<g stroke="#2d4959" strokeWidth="1">{seq(4,i=><path d={'M11 '+(17+i*12)+'h80'}/>)}</g>
+<path d="M11 42h10l5 -15 9 27 6 -19 6 6h9l5 -22 6 32 9 -18 5 8h11" stroke="#53f9c0" fill="none" strokeWidth="3" className="vizScope"/>
+<path d="M12 71h18m45 0h10" stroke={orange} strokeWidth="4"/><circle cx={91} cy={71} r="2" fill={green} stroke="none" className="led"/>
+</g></>}
+function Barrier(){return <>
+<Box x={12} y={48} w={99} d={28} h={65} c="#e05f31" s="#953929" t="#ffa271"/>
+<g transform="translate(12 48) skewY(14)" stroke="#682926">
+<path d="M0 16h99M0 32h99M0 48h99M24 0v16m0 16v16M74 0v16m0 16v16M49 16v16m0 16v17"/>
+<path fill="#fff8ed" d="M50 8l22 8v17q-3 16-22 24Q31 49 28 33V16Z"/>
+<rect x={40} y={28} width={20} height={16} fill="#334354" rx={2}/><path d="M44 28v-4a6 6 0 0 1 12 0v4" fill="none" stroke={ink} strokeWidth={4}/>
+</g></>}
+function Camera(){return <>
+<path d="M104 67v40l-39 13" fill="none" stroke={ink} strokeWidth={15}/><path d="M104 67v40l-39 13" fill="none" stroke="#a2acb9" strokeWidth={10}/>
+<Box x={12} y={60} w={57} d={70} h={43} c="#536279"/>
+<path d="M8 56l72-37 65 16-72 38-65-17z" fill="#fff5dc"/>
+<g transform="translate(40 88) skewY(14)"><circle r="20" fill="#202836"/><circle r="14" fill="#426b88"/><circle r="9" fill="#161d28"/><circle r="4" cx="-4" cy="-6" fill="#94e3ff" stroke="none"/></g>
+<circle cx={61} cy={82} r={3} fill={orange} className="led"/></>}
+function Cell(){return <>
+<Box x={4} y={87} w={87} d={52} h={23} c="#536278" t="#9daab7"/>
+<path d="M20 81l85 21M37 73l85 21" stroke="#26354a" strokeWidth={6}/>
+<g className="vizCarton"><Box x={26} y={62} w={34} d={24} h={26} c="#e79b4c" s="#a65b31" t="#ffe2ae"/></g>
+<g transform="translate(89 83)">
+<path d="M0 0l29-43-31-14-20 16" fill="none" stroke={ink} strokeWidth="19"/>
+<path d="M0 0l29-43-31-14-20 16" stroke={orange} fill="none" strokeWidth="13"/>
+<circle cx="29" cy="-43" r="9" fill={mid}/><circle cx="29" cy="-43" r="4" fill="#424e61"/>
+<path d="M-18-42h-15v12m14-10v15h-10" stroke="#c5cee4" strokeWidth={5} fill="none"/></g>
+</>}
+function Cloud(){return <>
+<path d="M35 112Q0 111 7 80Q10 63 31 63C26 20 91 5 102 47Q124 44 126 69C154 76 145 113 123 113Z" fill="#78b0de"/>
+<path d="M35 103Q0 102 7 71Q10 54 31 54C26 11 91-4 102 38Q124 35 126 60C154 67 145 104 123 104Z" fill="#e4f4ff"/>
+<path d="M48 75l16-15m-16 15 16 14M98 75L82 60m16 15L82 89" strokeWidth={6} stroke="#326eaa" fill="none"/></>}
+function Disk(){return <g>
+{seq(3,i=><g transform={'translate(0 '+(100-32*i)+')'}>
+<path d="M18 0v23a55 18 0 0 0 110 0V0" fill="#4385b0"/><ellipse cx="73" rx="55" ry="18" fill="#bce6f4"/>
+<path d="M36 23l14 4" strokeWidth="4" stroke="#7effc6" className="led"/></g>)}</g>}
+function Optic(){return <>
+<path d="M-1 128Q28 123 44 91" strokeWidth="20" stroke={ink} fill="none"/><path d="M-1 128Q28 123 44 91" strokeWidth="14" stroke="#42c4ec" fill="none"/>
+<Box x={25} y={75} w={40} d={41} h={30} c="#218eb0" s="#15688e" t="#77daf9"/>
+<Box x={48} y={60} w={44} d={42} h={40} c="#c1d8df"/>
+{seq(2,i=><g transform={'translate('+(85+i*20)+' '+(42+i*5)+')'}><path d="M0 0l26-23" stroke={ink} strokeWidth="14"/><path d="M0 0l26-23" stroke="#f9d28b" strokeWidth="9"/><circle cx="26" cy="-23" r="5" fill={orange}/></g>)}</>}
+export function Hardware({type}){
+ const basic=['pc','sw','rt','srv'].indexOf(type)
+ if(basic>=0)return <Device i={basic}/>
+ const Icon={plc:Controller,hmi:Panel,fw:Barrier,cam:Camera,cell:Cell,cloud:Cloud,db:Disk,fiber:Optic}[type]
+ return <svg viewBox="0 0 150 150" aria-hidden="true"><g stroke={ink} strokeWidth="2.4" strokeLinejoin="round"><Icon/></g></svg>
+}

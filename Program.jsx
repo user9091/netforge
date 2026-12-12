@@ -20,12 +20,6 @@ export function Directory({id,done,go,page,review,level,setLevel,open,toggle,sco
  })}
  </>
 }
-function Octet(){
- const [num,set]=useState(192)
- return <section className="widget"><b>Bit calculator</b><small>Toggle a weight to add or remove it.</small>
- <div className="octet">{[128,64,32,16,8,4,2,1].map(w=><button key={w} aria-pressed={!!(num&w)} onClick={()=>set(num^w)}><small>{w}</small>{num&w?1:0}</button>)}</div>
- <p>Decimal {num} · Hex {num.toString(16).padStart(2,'0').toUpperCase()}</p></section>
-}
 function Planner(){
  const [bits,set]=useState(26),[host,move]=useState(151)
  const range=2**(32-bits),first=Math.floor(host/range)*range,last=first+range-1
@@ -58,7 +52,7 @@ export function CaseLesson({id,start,go}){
  <h3>Worked example</h3><p>{unit.story}</p>
  <Walkthrough item={item}/>
  {[3,5,10,13,26].includes(index)&&<ProtocolPlayer initial={({3:"IPv6 ND",5:item.step===1?"DNS":"TCP",10:item.step===4?"ARP":"DHCP",13:"OSPF",26:"MQTT"})[index]}/> }
- {index===1&&<Octet/>}{index===2&&<Planner/>}
+ {index===2&&<Planner/>}
  <h3>Compare the evidence</h3>
  <div className="lessonTable"><table><thead><tr><th>Topic</th><th>Evidence</th><th>Interpretation</th></tr></thead>
  <tbody>{unit.items.map(x=><tr key={x.title} className={x.title===item.title?'highlight':''}><th>{x.title}</th><td data-label="Evidence">{x.record}</td><td data-label="Interpretation">{x.meaning}</td></tr>)}</tbody></table></div>

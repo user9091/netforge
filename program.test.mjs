@@ -26,3 +26,31 @@ test('All 140 additional lessons have a complete exercise, solutions, and distin
   assert.deepEqual(data[id][8].split('|'),x.choices)
  }
 })
+
+import {scenes} from './visuals.js'
+test('Every lesson has a visual and the comparison scenes have both states',()=>{
+ const devices=new Set(['pc','rt','sw','plc','hmi','cam','fw','cell','cloud','db','srv','fiber'])
+ assert.equal(scenes.length,data.length)
+ assert.equal(scenes[0].kind,'topology')
+ for (const id of order.slice(1)) {
+  const s=scenes[id],title=data[id][0]
+  assert.ok(s?.kind,title)
+  if(['osi','prefix','frame','bits'].includes(s.kind)) continue
+  assert.ok(s.action?.trim(),title)
+  assert.equal(s.notes.length,2,title)
+  assert.ok(s.notes.every(note=>note?.length>10),title)
+  if(s.nodes){
+   assert.equal(s.nodes.length,['fork','ring'].includes(s.kind)?4:3,title)
+   assert.ok(s.nodes.every(({name,icon})=>name&&devices.has(icon)),title)
+   assert.equal(s.labels.length,2,title)
+   assert.equal(new Set(s.states).size,2,title)
+  }else if(s.kind==='terminal'){
+   assert.ok(devices.has(s.icon)&&s.lines&&s.more,title)
+  }else if(s.kind==='plot'){
+   assert.ok(s.samples.every(series=>series.length===8&&series.every(Number.isFinite)),title)
+  }else{
+   assert.equal(s.kind,'gauge',title)
+   assert.ok(s.rows.every(row=>row.length===3&&row.slice(1).every(Number.isFinite)),title)
+  }
+ }
+})

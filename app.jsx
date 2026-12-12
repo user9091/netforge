@@ -6,7 +6,7 @@ import readings from './readings.json'
 import FactoryLab from './Factory'
 import {Device} from './Art'
 import {Lab,Quiz,Feedback} from './Labs'
-import {layers} from './course'
+import {VisualLab} from './VisualLab'
 import {data,groups,entry,order,moduleOf,levels,levelIds,routes,slugFor} from './catalog'
 import {Directory,CaseLesson,Review} from './Program'
 const pad=n=>String(n).padStart(2,'0')
@@ -26,7 +26,7 @@ useEffect(()=>{let esc=e=>{if(e.key==='Escape')expand(false)};window.addEventLis
 return <div className={'sim '+(full?'full':'')}>
 <div className="board"><div className="live"><i/>Live simulation</div>
 <button className="expand" title={full?'Exit fullscreen':'Expand simulation'} onClick={()=>expand(!full)}>{full?<Minimize/>:<Maximize/>}</button>
-<div className="map"><div className="line"/><div className="travel" style={{width:t*25+'%'}}/>{t>0&&t<3&&<div className="packet" style={{left:12.5+25*t+'%'}}/>}
+<div className="map"><div className={t===0?"line previewLine":"line"}/><div className="travel" style={{width:t*25+'%'}}/>{t>0&&t<3&&<div className="packet" style={{left:12.5+25*t+'%'}}/>}
 {devices.map(([name,ip],i)=><button key={name} className={'node '+(device===i||((run||t>0)&&Math.round(t)===i)?'focus':'')} onClick={()=>{inspect(device===i?-1:i);if(!seen.includes(i))visit([...seen,i])}}><Device i={i}/><strong>{name}</strong><small>{ip}</small></button>)}</div></div>
 <div className="controls"><button className="primary" onClick={()=>{if(t===3)time(0);start(!run)}}>{run?<Pause/>:<Play fill="currentColor"/>}{run?'Pause':t===0||t===3?'Send packet':'Resume'}</button>
 <span className="status">{t===3?'Delivered to server':t>0||run?['Sending frame','Switch forwarding','Router forwarding'][Math.floor(t)]:'Ready to send'}</span>
@@ -34,8 +34,6 @@ return <div className={'sim '+(full?'full':'')}>
 <button title="Reset simulation" onClick={()=>{start(false);time(0);inspect(-1)}}><RotateCcw size={18}/></button></div>
 {device>=0&&<div className="detail"><button title="Close device details" onClick={()=>inspect(-1)}><X size={18}/></button><b>{devices[device][0]} · {seen.length}/4 inspected</b><p>{devices[device][2]}</p></div>}
 </div>}
-function Stack(){let [selected,select]=useState(2)
-return <div className="stack">{layers.map((l,i)=><button className={i===selected?'selected':''} key={l} onClick={()=>select(i)}>L{i+1}　{l.split(' • ')[0]}{selected===i&&<span>{l.split(' • ')[1]}</span>}</button>).reverse()}</div>}
 const terms=[
 ['ARP','Resolve a local IPv4 neighbor to a MAC address.',7],['DHCP','UDP 67/68 • Automatic network configuration.',8],['DNS','UDP/TCP 53 • Name resolution.',8],['Ethernet','Local frame delivery using MAC addresses.',1],['HMI','Human-machine interface for operator interaction.',18],['HTTPS','TCP 443 • HTTP over TLS. HTTP/3 uses UDP.',5],['MES','Manufacturing execution system for production and traceability.',19],['Modbus TCP','TCP 502 • Industrial object and register access.',15],['MQTT','TCP 1883 or 8883 with TLS • Publish/subscribe messaging.',17],['OPC UA','Commonly TCP 4840 • Industrial data and services.',16],['OSI','Seven-layer model of network communication.',3],['PLC','Programmable logic controller for machine control.',18],['SCADA','Supervisory control and data acquisition.',18],['VLAN','Virtual LAN • Layer 2 broadcast domain.',9],
 ['Bridge','Layer 2 forwarding, filtering and MAC learning.',24],
@@ -95,9 +93,8 @@ return <>
 <div className="meta"><b>L{groups[m].level+1} · Module {pad(groups[m].position+1)}</b><span>/</span>Lesson {pad(groups[m].ids.indexOf(id)+1)}<div/><Clock3/>{[8,10,8,15,10,12,15,10,10,18,15,10,12,15,10,12,12,12,10,15,10,20,20,15,12,15,18,15,12,10][id]??8} min<button className={marks.includes(id)?'orange':''} title={marks.includes(id)?'Remove bookmark':'Bookmark lesson'} onClick={()=>update({marks:marks.includes(id)?marks.filter(i=>i!==id):[...marks,id]})}><Bookmark fill={marks.includes(id)?'currentColor':'none'}/></button></div>
 <h1>{q[0]}</h1><p className="lead">{q[1]}</p>
 {id===0&&<Topology pass={pass} complete={labs.includes(0)}/>}
-{id===3&&<Stack/>}
 <div className="tabs" ref={tabs}>{[['Lesson',BookOpen],['Hands-on Lab',Terminal],['Quiz',BrainCircuit]].map(([name,I],j)=><button className={tab===j?'active':''} key={name} onClick={()=>setTab(j)}><I/>{name}{(j===1&&labs.includes(id)||j===2&&solved.includes(id))&&<Check className="green"/>}</button>)}</div>
-<article key={tab}>{tab===0?(entry(id)?<CaseLesson id={id} go={go} start={beginLab}/>:<Lesson id={id} start={beginLab}/>):tab===1?<Lab id={id} pass={pass}/>:<Quiz id={id} pass={quizPass}/>}
+<article key={tab}>{id!==0&&tab===0&&<VisualLab id={id}/>}{tab===0?(entry(id)?<CaseLesson id={id} go={go} start={beginLab}/>:<Lesson id={id} start={beginLab}/>):tab===1?<Lab id={id} pass={pass}/>:<Quiz id={id} pass={quizPass}/>}
 {tab===1&&labs.includes(id)&&<><Feedback ok>Lab completed</Feedback><button className="primary" onClick={()=>setTab(2)}>Take quiz</button></>}
 {tab===2&&solved.includes(id)&&!labs.includes(id)&&<div><button className="soft" onClick={()=>setTab(1)}>Complete lab to finish lesson</button></div>}
 {done.includes(id)&&<div className="finish"><Feedback ok>{done.length===data.length?'Course completed! Continue with supervised hardware practice.':'Lesson completed'}</Feedback><button className="primary" onClick={()=>id!==order.at(-1)?go(order[order.indexOf(id)+1]):done.length<data.length?go(order.find(i=>!done.includes(i))):nav('Labs')}>{id!==order.at(-1)?'Next lesson':done.length<data.length?'Continue course':'Review labs'}</button></div>}

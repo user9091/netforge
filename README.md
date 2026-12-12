@@ -15,6 +15,15 @@ Use Learning path in the course menu to change levels. Pass a lesson's lab and q
 
 This independent course gives practice with networking concepts. It does not confer a Cisco credential, reproduce a vendor syllabus or qualify someone to commission a plant.
 
+## Visual exercises
+
+Each lesson opens with an illustration or model that you can change. Use the arrows to follow traffic, the orange action to change a condition and Reset to compare with the original state. The diagrams illustrate a specific case independently of the saved network in Simulator. They require no external services. The visual exercises are ungraded.
+
+- [Follow an HTTP request through the OSI layers](https://netforgelab.vercel.app/#the-seven-layers) using Play or selecting a layer.
+- [Watch the packaging cell](https://netforgelab.vercel.app/#plc-hmi-scada) to see local control and publishing to the operator display.
+- [Break a ring link](https://netforgelab.vercel.app/#epsr) to see how the forwarding path changes after recovery.
+- [Toggle binary weights](https://netforgelab.vercel.app/#decimal-to-binary) to build an octet.
+
 ## Simulator walkthrough
 
 1. In [Simulator](https://netforgelab.vercel.app/#simulator), choose **Load design → OSPF failover**. Run **Test flow**. Scrub the packet inspector and compare the IP, TTL, MAC and VLAN fields of both directions.
@@ -46,6 +55,7 @@ Open http://localhost:3000/ for the course or http://localhost:3000/#simulator t
 
 - app.jsx, course.js, Labs.jsx and Advanced.jsx contain the main interface and original exercises.
 - catalog.js maps legacy lesson IDs and curriculum.json units into the four levels. Program.jsx implements case studies, field tasks, the course directory and review tests.
+- visuals.js stores scenes indexed by stable lesson ID. VisualLab.jsx renders the interactive comparisons with hardware illustrations from Art.jsx. The introductory packet lab remains in app.jsx.
 - Equipment.jsx implements the switch console, routes and packet inspector. Protocols.jsx provides animated exchanges.
 - Lesson.jsx renders readings.json in the same stable ID order as course.js. Each troubleshooting question stores its correct answer first. The interface rotates the choices.
 - Art.jsx and Factory.jsx render the devices and factory workspace.
