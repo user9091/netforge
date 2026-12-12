@@ -1,12 +1,15 @@
 import React,{useEffect,useRef,useState} from 'react'
 import {Cable,Trash2,Undo2,Play,Plus,Check,ChevronDown,X,Settings2,CircleAlert,MousePointer2,HelpCircle,ShieldCheck,Activity,Power,Save} from 'lucide-react'
+import {Ring} from './Advanced'
+import {Video} from 'lucide-react'
 import {Device} from './Art'
 import {types,host,other,gateway,services,sample,cable,point,testFlow,allowed,goodV} from './network.mjs'
 const key='netforge-factory-v1'
-const presets=[['working','Line 7 example'],['blank','Empty canvas'],['port','Repair 01 · VLAN'],['policy','Repair 02 · Policy'],['service','Repair 03 · Service']]
+const presets=[['working','Line 7 example'],['camera','RTSP camera'],['blank','Empty canvas'],['port','Repair 01 · VLAN'],['policy','Repair 02 · Policy'],['service','Repair 03 · Service']]
 function load(){try{return JSON.parse(localStorage.getItem(key))||sample()}catch{return sample()}}
 function readSlot(){try{return JSON.parse(localStorage.getItem(key+'-saved'))}catch{return null}}
 function Icon({type}){
+ if(type==='Camera')return <svg viewBox="0 0 80 80" aria-hidden="true"><Video x={9} y={10} width={62} height={62} stroke="#21242d" fill="#fc924e" strokeWidth={1.25}/></svg>
  if(type==='PLC')return <svg viewBox="0 0 90 85" aria-hidden="true"><g stroke="#21242d" strokeWidth="1.7" strokeLinejoin="round"><path fill="#d4d9e4" d="M8 21 26 12 82 26 64 35Z"/><path fill="#535b6b" d="M64 35 82 26V65L64 74Z"/>{[0,1,2,3].map(i=><g key={i} transform={'translate('+(8+i*14)+' '+(21+i*3.5)+') skewY(14)'}><rect width="14" height="39" fill={i?'#9098a7':'#ff722b'}/><rect x="3" y="5" width="8" height="22" fill="#283141"/><path stroke="#76efa2" d="M5 10h4m-4 5h4m-4 5h4"/><path d="M3 33h8"/></g>)}</g></svg>
  if(type==='Firewall')return <svg viewBox="0 0 90 85" aria-hidden="true"><g stroke="#272634" strokeWidth="1.8" strokeLinejoin="round"><path d="M9 21 28 12 82 26 63 35Z" fill="#ffb77f"/><path d="M63 35 82 26V64L63 73Z" fill="#ad4724"/><g transform="translate(9 21) skewY(14)"><rect width="54" height="38" fill="#ff7439"/><path d="M0 12h54M0 25h54M18 0v12m18 0v13M18 25v13"/></g></g><ShieldCheck x="39" y="34" width="32" height="32" stroke="#232532" fill="#ffefda"/></svg>
  return <Device i={['PC','HMI'].includes(type)?0:type==='Switch'?1:type==='Router'?2:3}/>
@@ -62,9 +65,10 @@ export default function Factory(){
  function saveSlot(){
   try{localStorage.setItem(key+'-saved',JSON.stringify(graph));backup(graph);tell('Design saved. Restore it from Load design.')}catch{tell('Storage unavailable. This design is only available during this visit.')}
  }
+ const [ring,openRing]=useState(false)
  function preset(value){
   if(!value)return
-  reset();change(value==='saved'?slot:value==='blank'?{nodes:[],links:[]}:sample(value==='working'?'':value));choose({from:6,to:1,s:1})
+  reset();openRing(false);change(value==='saved'?slot:value==='blank'?{nodes:[],links:[]}:sample(value==='working'?'':value));choose(value==='camera'?{from:4,to:1,s:5}:{from:6,to:1,s:1})
   scroller.current?.scrollTo?.(0,0)
  }
  function show(id){select(id);guide(false);if(window.innerWidth<990)requestAnimationFrame(()=>ins.current?.scrollIntoView?.({block:'nearest'}))}
@@ -115,11 +119,12 @@ export default function Factory(){
  let template=graph.fault
  return <div className="factory">
  <div className="factoryHead"><div><h1>Factory simulator</h1><small>{nodes.length} devices · {links.length} links · {stored?'Autosaved in this browser':'Local storage unavailable'}</small></div>
- <div className="tools"><button className="soft" onClick={()=>guide(!help)}><HelpCircle/>Guide</button><button className="soft" disabled={!history.length} title="Undo last edit" onClick={()=>{save(history.at(-1));record(history.slice(0,-1));reset()}}><Undo2/>Undo</button>
- <button className="soft" title="Save this design in the personal slot" onClick={saveSlot}><Save/>Save</button>
+ <div className="tools"><button className="soft" onClick={()=>guide(!help)}><HelpCircle/>Guide</button><button className="soft" disabled={ring||!history.length} title="Undo last edit" onClick={()=>{save(history.at(-1));record(history.slice(0,-1));reset()}}><Undo2/>Undo</button>
+ <button className="soft" disabled={ring} title="Save this design in the personal slot" onClick={saveSlot}><Save/>Save</button>
  <select value="" aria-label="Load a design"  onChange={e=>preset(e.target.value)}><option value="">Load design</option>{slot&&<option value="saved">My saved design</option>}{presets.map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></div></div>
- {help&&<div className="guide"><b>Build a network</b><p>Drag equipment onto the grid or tap a device in the tray. Move equipment with a pointer or the arrow keys. Select Cable, then two devices. Select a switch to set its ports. Edits apply immediately.</p><b>Try a local link</b><p>Load Empty canvas. Add a PLC, HMI and switch. Cable both hosts to the switch on access VLAN 20. Send Modbus from HMI to PLC. Change one port to VLAN 30 and repeat.</p><b>Try routing</b><p>Attach one firewall or router over a trunk. Each /24 subnet needs a unique VLAN and a matching gateway. A firewall denies new sessions unless an exact permit matches. A router forwards directly connected networks. Trunk settings apply to both ends.</p><small>This simplified offline model uses one access link per host and a single routing device. It does not emulate timing, loops, dynamic routing or real control commands. Save keeps one personal copy across challenges. Saving again replaces that copy. Load design changes the current canvas. Undo restores the last edit during this visit.</small></div>}
- <div className="workspaceGrid"><div className="worktop">
+ {help&&<div className="guide"><b>Build a network</b><p>Drag equipment onto the grid or tap a device in the tray. Move equipment with a pointer or the arrow keys. Select Cable, then two devices. Select a switch to set its ports. Edits apply immediately.</p><b>Try a local link</b><p>Load Empty canvas. Add a PLC, HMI and switch. Cable both hosts to the switch on access VLAN 20. Send Modbus from HMI to PLC. Change one port to VLAN 30 and repeat.</p><b>Try routing</b><p>Attach one firewall or router over a trunk. Each /24 subnet needs a unique VLAN and a matching gateway. A firewall denies new sessions unless an exact permit matches. A router forwards directly connected networks. Trunk settings apply to both ends.</p><small>This simplified offline model uses one access link per host and a single routing device. Use Ring simulator to study loops. The builder does not emulate convergence, dynamic routing or real control commands. Save keeps one personal copy across challenges. Saving again replaces that copy. Load design changes the current canvas. Undo restores the last edit during this visit.</small></div>}
+ <div className="labSwitch"><button aria-pressed={!ring} onClick={()=>openRing(false)}>Network builder</button><button aria-pressed={ring} onClick={()=>{reset();openRing(true)}}>Ring simulator</button></div>
+ {ring?<section className="ringStandalone"><h2>Ethernet ring</h2><p>Compare EPSR, RSTP and an unprotected loop. The four-switch model is separate from your saved design. It shows the data path after convergence. Animation speed is illustrative.</p><Ring/></section>:<div className="workspaceGrid"><div className="worktop">
  <div className="tray">{types.map(t=><button key={t} title={'Add '+t} draggable onDragStart={e=>{e.dataTransfer.setData('text/plain',t);e.dataTransfer.effectAllowed='copy'}} onClick={()=>add(t)}><Icon type={t}/>{t}</button>)}</div>
  <div className="boardtools"><button className={wire?'primary':'soft'} onClick={()=>cableMode(0)}><Cable/>{wire?'Cancel':'Cable'}</button>
  <small role="status" className={msg?'orange':''}>{msg||(wire?anchor?'From '+get(anchor)?.name+' · choose the second device':'Choose the first device':'Drag to place · Select to configure')}</small></div>
@@ -144,5 +149,5 @@ export default function Factory(){
  {get(6)&&get(1)&&get(8)&&testFlow(graph,6,1,1).ok&&testFlow(graph,8,7,3).ok&&testFlow(graph,8,1,1).msg.startsWith('Default deny')&&<div className="feedback good"><Check/>Repair verified</div>}<small>Verify that MES can still reach the relay over HTTPS.</small></>:<p>Run a flow to see its path. Select any device to edit its settings.</p>}
  {[[6,1,1,'SCADA reads PLC'],[2,1,2,'Local HMI reads PLC'],[6,7,3,'SCADA publishes totals'],[8,7,3,'MES collects totals'],[8,1,1,'MES attempts PLC access']].filter(([a,b])=>host(get(a))&&host(get(b))&&['PLC','HMI','Switch','Firewall','Switch','SCADA','Relay','MES'].every((t,i)=>get(i+1)?.type===t)).map(([a,b,s,label])=><button key={label} className="scenario" onClick={()=>test({from:a,to:b,s})}><span>{label}<small>{services[s]} · {a===8&&b===1?'Expect deny':'Expect pass'}</small></span><Play/></button>)}
  <h3>Lab boundaries</h3><small>One routing device, /24 networks and shared trunk settings. All traffic is simulated. Open Guide for a walkthrough.</small></>}</section>
- </div></div>
+ </div>}</div>
 }

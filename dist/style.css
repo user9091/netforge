@@ -168,3 +168,43 @@ pre{overflow:auto;white-space:pre-wrap;font-size:.9rem;overflow-wrap:anywhere}.c
 @media(max-width:610px){.tools{gap:7px;width:100%}.tools .soft,.tools select{font-size:.76rem;padding:7px 9px}.tools select{flex:1;min-width:103px;padding-right:22px;background-position:right 5px center}.boardtools{gap:10px;padding:10px}.boardtools small{font-size:.73rem}.testbench{padding:12px}.factory .flowinputs select{font-size:.78rem;padding-left:5px}.tray button{min-width:68px}.flowinputs{grid-template-columns:1.2fr 1fr}.boardscroll{scrollbar-width:auto}.factoryBoard{min-width:735px}.factoryHead{margin-bottom:13px}.inspector{padding:14px}.simPage main{padding:18px 12px 60px}}
 @media(prefers-reduced-motion:reduce){.wiring circle{display:none}}
 @media(max-width:520px){.factory .tools{display:grid;grid-template-columns:repeat(3,1fr)}.tools select{grid-column:1/-1;width:100%}.tools button{gap:6px}}
+
+/* Industrial Ethernet and video labs */
+.labSwitch,.ringControls,.commands,.videoPanel,.videoPanel>div,.objectives>div{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.labSwitch{margin:8px 0 18px}
+.labSwitch button,.ringControls button{font-size:.9rem;border:1px solid var(--line);border-radius:8px;padding:8px 15px;color:var(--sub)}
+.labSwitch [aria-pressed=true],.ringControls [aria-pressed=true]{color:var(--accent);background:var(--pale);border-color:var(--orange)}
+.ringStandalone{max-width:950px;margin:auto}
+.ringLab{border-radius:14px;overflow:hidden;border:1px solid var(--line);animation:arrive .25s}
+.ringControls{padding:14px 20px;gap:8px;border-bottom:1px solid var(--line)}
+.ringControls button:last-child{margin-left:auto;border:none}
+.ringBoard{position:relative;height:clamp(340px,32vw,445px);background:radial-gradient(var(--dot) .95px,transparent 1px) center/18px 18px,var(--panel)}
+.ringLines{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.ringLines .health{animation:checkRing 2s linear infinite}
+@keyframes checkRing{to{stroke-dashoffset:-15}}
+.ringNode,.spanButton,.ringCenter{position:absolute;transform:translate(-50%,-50%);display:flex;align-items:center;flex-direction:column;gap:0;line-height:1.35}
+.ringNode svg{width:88px;height:88px;transform:translateY(-6px)}
+.ringNode strong{margin-top:-10px;background:var(--bg);font-size:.85rem;padding:3px 7px;border-radius:7px;white-space:nowrap}
+.spanButton{padding:6px 12px;border:1px solid var(--line);background:var(--bg);border-radius:10px;font-size:.88rem;box-shadow:0 3px 6px #1111;min-width:77px}
+.spanButton:hover{border-color:var(--orange)}
+.spanButton:active{transform:translate(-50%,-50%) scale(.97)}
+.ringCenter{left:50%;top:49%;font-size:1.1rem}
+.ringInfo{border-top:1px solid var(--line);padding:18px 21px}
+.ringInfo p{margin:8px 0 12px;font-size:.94rem}
+.ringInfo .primary{margin:0}
+.routes,.objectives{margin-top:15px;padding:12px;background:var(--panel);border-radius:8px;font-size:.9rem;animation:arrive .3s}
+.routes b{display:block;margin-bottom:6px}.objectives>div+div{margin-top:6px}.objectives svg{width:16px}
+.bridgePorts{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.bridgePorts>div{border-radius:10px;padding:12px 4px;border:1px solid var(--line);text-align:center}
+.bridgePorts .selected{border-color:var(--orange)}.bridgePorts b{display:block;margin:5px 0}
+.videoPanel{padding:22px;background:var(--panel);border:1px solid var(--line);border-radius:12px;justify-content:space-between;margin-bottom:20px}
+.videoPanel>div{font-size:.95rem;font-weight:650}.videoPanel .green svg{animation:led 1s infinite}
+.advanced .commands button{margin:0}.advanced pre{max-height:none;line-height:2}
+@media(max-width:650px){
+.ringControls{padding:12px 6px;gap:4px}.ringControls button,.labSwitch button{font-size:.78rem;padding:7px 8px}
+.ringNode svg{width:64px;height:64px}.ringNode strong{font-size:.74rem;padding:2px}
+.ringBoard{height:310px}.spanButton{min-width:52px;padding:5px;font-size:.8rem}.spanButton small,.ringCenter small,.bridgePorts small{font-size:.71rem}
+.ringCenter{font-size:.84rem}.ringInfo{padding:14px}.videoPanel{padding:14px 7px;gap:4px}
+.videoPanel>div{font-size:.76rem;gap:5px}.bridgePorts{gap:4px}
+.commands{display:grid;grid-template-columns:1fr 1fr}}
+@media(prefers-reduced-motion:reduce){.ringLines circle{display:none}}

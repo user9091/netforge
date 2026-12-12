@@ -1,5 +1,6 @@
 import React,{useState as state,useRef,useEffect} from 'react'
 import {Check,CircleAlert,Lightbulb,Terminal} from 'lucide-react'
+import {Bridge,Ring,Stream} from './Advanced'
 import {data} from './course'
 const shuffle=(s,n)=>{let a=s.split('|'),p=n%(a.length);return a.slice(p).concat(a.slice(0,p))}
 export function Feedback({ok,children}){return <div role="status" className={'feedback '+(ok?'good':'bad')}>{ok?<Check size={18}/>:<CircleAlert size={18}/>}{children}</div>}
@@ -10,7 +11,7 @@ return <><h2>Knowledge check</h2><p>{q[7]}</p>{shuffle(q[8],id*5+1).map(c=><butt
 function Select({options,value,onChange,label}){return <select aria-label={label} value={value||''} onChange={e=>onChange(e.target.value)}><option value="">Choose…</option>{options.map(o=><option key={o}>{o}</option>)}</select>}
 function Fields({id,pass}){
 let s=data[id][6],type=s.startsWith('#'),fields=s.replace(/^#/,'').split(';').map(t=>t.split('=')),[v,set]=state({}),[checked,check]=state(false),[hint,show]=state(false)
-let wrong=fields.map(([k,a],i)=>v[i]?.trim().replace(/, /g,',')!==a.split('|')[0]),ok=!wrong.includes(true)
+let wrong=fields.map(([k,a],i)=>v[i]?.trim().replace(/, /g,',').toUpperCase()!==a.split('|')[0].toUpperCase()),ok=!wrong.includes(true)
 return <><div className="fields">{fields.map(([name,a],i)=>{
 let update=value=>{check(false);set({...v,[i]:value})}
 return <label key={name} className={checked&&wrong[i]?'wrong':''}>{name}{type?<input value={v[i]||''} onChange={e=>update(e.target.value)} placeholder="Enter value"/>:<Select options={shuffle(a,id+2*i+Math.floor(i/2)+1)} value={v[i]} onChange={update} label={name}/>}</label>})}</div>
@@ -40,5 +41,5 @@ return <><div className="console"><div><Terminal size={17}/> SW1 · Guided simul
 {done&&<Feedback ok>Verified on SW1. In a real maintenance window, review the running configuration before saving it.</Feedback>}
 <p>Enter one command per line. Type ? for a hint. This simulator accepts the guided command sequence only.</p>
 <button className="soft" onClick={()=>show(!guide)}>{guide?'Hide':'Show'} command guide</button> <button className="soft" onClick={()=>{write([]);go(0);set('')}}>Restart terminal</button>{guide&&<pre>{steps.join('\n')}</pre>}</>}
-export function Lab({id,pass}){let s=data[id][6],Part=s==='cli'?CLI:s==='fw'||s==='matrix'?Rules:Fields
-return <><h2>{s==='cli'?'Switch console':s==='fw'||s==='matrix'?'Firewall simulator':'Your task'}</h2><p>{data[id][5]}</p>{s!=='trace'&&<Part id={id} pass={pass}/>}</>}
+export function Lab({id,pass}){let s=data[id][6],Part=({bridge:Bridge,loop:Ring,epsr:Ring,stream:Stream})[s]||(s==='cli'?CLI:s==='fw'||s==='matrix'?Rules:Fields)
+return <><h2>{s==='cli'?'Switch console':s==='fw'||s==='matrix'?'Firewall simulator':'Your task'}</h2><p>{data[id][5]}</p>{s!=='trace'&&<Part id={id} type={s} pass={pass}/>}</>}

@@ -30,3 +30,29 @@ test('New local network and routing via trunk',()=>{
  links[0].v='60'
  assert.ok(!run(g,2,1,2).ok)
 })
+
+import {ringState} from './ring.mjs'
+test('Closed rings forward one copy per switch only when protected',()=>{
+ const open=ringState('Unprotected')
+ assert.ok(open.loop)
+ assert.deepEqual(open.paths,[[0,1,2,3,0],[0,3,2,1,0]])
+ assert.equal(ringState('RSTP').blocked,2)
+ assert.equal(ringState('EPSR').blocked,3)
+ for(const mode of ['RSTP','EPSR']){
+  for(const cut of [-1,0,1,2,3]){
+   const r=ringState(mode,cut)
+   assert.equal(r.loop,false)
+   assert.deepEqual(r.paths.flatMap(p=>p.slice(1)).sort(),[1,2,3])
+   if(cut!==-1)assert.equal(r.blocked,-1)
+  }
+ }
+ assert.deepEqual(ringState('EPSR',1).paths,[[0,1],[0,3,2]])
+})
+test('RTSP permit covers only the viewer control connection',()=>{
+ const camera=sample('camera')
+ assert.ok(run(camera,4,1,5).ok)
+ assert.match(run(camera,4,1,3).msg,/Default deny/)
+ assert.match(run(camera,1,4,5).msg,/Default deny/)
+ camera.nodes[0].services=[0]
+ assert.match(run(camera,4,1,5).msg,/disabled/)
+})

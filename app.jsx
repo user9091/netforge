@@ -1,11 +1,17 @@
 import React,{useState,useEffect,useRef} from 'react'
 import {createRoot} from 'react-dom/client'
-import {Network,Layers,Globe,Server,ShieldCheck,Cpu,Factory,Trophy,BookOpen,FlaskConical,Library,Search,Moon,Sun,ChevronDown,Clock3,Bookmark,Play,Pause,RotateCcw,Maximize,Minimize,Check,X,Menu,ArrowLeft,Terminal,BrainCircuit,GraduationCap,BookMarked,Activity,PanelLeft,ChevronRight,LockKeyhole,BookText} from 'lucide-react'
+import {Network,Layers,Globe,Server,ShieldCheck,Cpu,Factory,Trophy,Workflow,Video,BookOpen,FlaskConical,Library,Search,Moon,Sun,ChevronDown,Clock3,Bookmark,Play,Pause,RotateCcw,Maximize,Minimize,Check,X,Menu,ArrowLeft,Terminal,BrainCircuit,GraduationCap,BookMarked,Activity,PanelLeft,ChevronRight,LockKeyhole,BookText} from 'lucide-react'
 import FactoryLab from './Factory'
 import {Device} from './Art'
 import {Lab,Quiz,Feedback} from './Labs'
 import {data,modules,layers} from './course'
-const icons=[Network,Layers,Globe,Server,ShieldCheck,Cpu,Factory,Trophy],pad=n=>String(n).padStart(2,'0')
+const icons=[Network,Layers,Globe,Server,ShieldCheck,Cpu,Factory,Workflow,Video,Trophy],pad=n=>String(n).padStart(2,'0')
+// Stable storage IDs keep the original capstone and all saved progress intact.
+const order=data.map((_,i)=>i)
+order.push(...order.splice(21,3))
+const moduleOf=id=>Math.floor(order.indexOf(id)/3)
+const routes={bridging:24,loops:25,epsr:26,rtsp:27,multicast:28,bandwidth:29}
+const routeId=()=>Object.hasOwn(routes,location.hash.slice(1))?routes[location.hash.slice(1)]:undefined
 const devices=[
 ['Workstation','192.168.1.10','Creates the IP packet for 10.0.0.5. The remote subnet requires a gateway, so the frame goes to the router’s local MAC.'],
 ['Switch','Layer 2','Looks up the gateway MAC in its VLAN table and forwards the frame on the router-facing port.'],
@@ -31,22 +37,41 @@ return <div className={'sim '+(full?'full':'')}>
 function Stack(){let [selected,select]=useState(2)
 return <div className="stack">{layers.map((l,i)=><button className={i===selected?'selected':''} key={l} onClick={()=>select(i)}>L{i+1}　{l.split(' • ')[0]}{selected===i&&<span>{l.split(' • ')[1]}</span>}</button>).reverse()}</div>}
 const terms=[
-['ARP','Resolve a local IPv4 neighbor to a MAC address.',7],['DHCP','UDP 67/68 • Automatic network configuration.',8],['DNS','UDP/TCP 53 • Name resolution.',8],['Ethernet','Local frame delivery using MAC addresses.',1],['HMI','Human-machine interface for operator interaction.',18],['HTTPS','TCP 443 • HTTP over TLS. HTTP/3 uses UDP.',5],['MES','Manufacturing execution system for production and traceability.',19],['Modbus TCP','TCP 502 • Industrial object and register access.',15],['MQTT','TCP 1883 or 8883 with TLS • Publish/subscribe messaging.',17],['OPC UA','Commonly TCP 4840 • Industrial data and services.',16],['OSI','Seven-layer model of network communication.',3],['PLC','Programmable logic controller for machine control.',18],['SCADA','Supervisory control and data acquisition.',18],['VLAN','Virtual LAN • Layer 2 broadcast domain.',9]]
+['ARP','Resolve a local IPv4 neighbor to a MAC address.',7],['DHCP','UDP 67/68 • Automatic network configuration.',8],['DNS','UDP/TCP 53 • Name resolution.',8],['Ethernet','Local frame delivery using MAC addresses.',1],['HMI','Human-machine interface for operator interaction.',18],['HTTPS','TCP 443 • HTTP over TLS. HTTP/3 uses UDP.',5],['MES','Manufacturing execution system for production and traceability.',19],['Modbus TCP','TCP 502 • Industrial object and register access.',15],['MQTT','TCP 1883 or 8883 with TLS • Publish/subscribe messaging.',17],['OPC UA','Commonly TCP 4840 • Industrial data and services.',16],['OSI','Seven-layer model of network communication.',3],['PLC','Programmable logic controller for machine control.',18],['SCADA','Supervisory control and data acquisition.',18],['VLAN','Virtual LAN • Layer 2 broadcast domain.',9],
+['Bridge','Layer 2 forwarding, filtering and MAC learning.',24],
+['Broadcast storm','Looping frames can saturate a broadcast domain.',25],
+['EPSR','Ethernet Protection Switched Ring • Master and transit switches.',26],
+['IGMP','IPv4 multicast group membership and snooping.',28],
+['QoS','Quality of service • Traffic scheduling under congestion.',29],
+['RSTP','Rapid Spanning Tree Protocol • Loop-free Ethernet paths.',25],
+['RTP & RTCP','Media delivery and quality reports over negotiated transports.',27],
+['RTSP','Real Time Streaming Protocol • Typically TCP 554.',27]
+].sort((a,b)=>a[0].localeCompare(b[0]))
 function App(){
-let [saved,save]=useState(()=>{try{return JSON.parse(localStorage.netforge)||{}}catch{return {}}}),id=saved.lesson||0,m=Math.floor(id/3),q=data[id],done=saved.done||[],labs=saved.labs||[],marks=saved.marks||[],percent=Math.round(done.length/24*100)
+let [saved,save]=useState(()=>{try{return JSON.parse(localStorage.netforge)||{}}catch{return {}}}),id=routeId()??(saved.lesson||0),m=moduleOf(id),q=data[id],done=saved.done||[],labs=saved.labs||[],marks=saved.marks||[],percent=Math.round(done.length/data.length*100)
+useEffect(()=>{
+ function onRoute(){
+  const route=routeId()
+  if(route!==undefined)go(route)
+  else if(location.hash==='#simulator')nav('Simulator')
+ }
+ onRoute()
+ window.addEventListener('hashchange',onRoute)
+ return ()=>window.removeEventListener('hashchange',onRoute)
+},[])
 let [open,toggle]=useState(m),[tab,setTab]=useState(0),[page,show]=useState(location.hash==='#simulator'?'Simulator':'Course'),[search,find]=useState(false),[query,type]=useState(''),[drawer,menu]=useState(false),[profile,account]=useState(false)
 function update(obj){save(prev=>({...prev,...obj}))}
 useEffect(()=>{try{localStorage.netforge=JSON.stringify(saved)}catch{}document.documentElement.classList.toggle('dark',!!saved.dark)},[saved])
 useEffect(()=>{let key=e=>{if(e.key==='Escape'){menu(false);find(false);account(false)}if((e.key==='/'&&!['INPUT','SELECT'].includes(e.target.tagName))||((e.ctrlKey||e.metaKey)&&e.key==='k')){e.preventDefault();type('');find(true)}};document.addEventListener('keydown',key);return ()=>document.removeEventListener('keydown',key)},[])
-function go(i,t=0){if(location.hash)history.replaceState(null,'',location.pathname+location.search);update({lesson:i});show('Course');toggle(Math.floor(i/3));setTab(t);find(false);menu(false);account(false);window.scrollTo(0,0)}
+function go(i,t=0){let slug=Object.keys(routes).find(k=>routes[k]===i);history.replaceState(null,'',location.pathname+location.search+(slug?'#'+slug:''));update({lesson:i});show('Course');toggle(moduleOf(i));setTab(t);find(false);menu(false);account(false);window.scrollTo(0,0)}
 function nav(p){history.replaceState(null,'',location.pathname+location.search+(p==='Simulator'?'#simulator':''));show(p);type('');find(false);account(false);menu(false);window.scrollTo(0,0)}
 function pass(){if(!labs.includes(id))update({labs:[...labs,id]})}
 let [solved,solve]=useState(()=>saved.solved||[])
 function quizPass(){if(!solved.includes(id)){solve([...solved,id]);update({solved:[...solved,id]})}}
 useEffect(()=>{if(labs.includes(id)&&solved.includes(id)&&!done.includes(id))update({done:[...done,id]})},[labs,solved,id])
-const progress=<><div className="progress"><b>Course progress</b><b>{percent}%</b></div><div className="meter"><div style={{width:percent+'%'}}/></div><small>{done.length} of 24 lessons completed</small></>
-function results(which){let a=which==='Reference'?terms:data.map((d,i)=>[d[0],which==='Labs'?d[5]:modules[Math.floor(i/3)],i])
-let matches=a.filter(([name,desc,i])=>(which!=='Bookmarks'||marks.includes(i))&&(name+' '+desc+' '+(which==='Reference'?'':modules[Math.floor(i/3)])).toLowerCase().includes(query.trim().toLowerCase()))
+const progress=<><div className="progress"><b>Course progress</b><b>{percent}%</b></div><div className="meter"><div style={{width:percent+'%'}}/></div><small>{done.length} of {data.length} lessons completed</small></>
+function results(which){let a=which==='Reference'?terms:order.map(i=>[data[i][0],which==='Labs'?data[i][5]:modules[moduleOf(i)],i])
+let matches=a.filter(([name,desc,i])=>(which!=='Bookmarks'||marks.includes(i))&&(name+' '+desc+' '+(which==='Reference'?'':modules[moduleOf(i)]+' '+data[i].slice(1,5).join(' '))).toLowerCase().includes(query.trim().toLowerCase()))
 return matches.length?matches.map(([name,desc,i])=><button className="entry" key={name} onClick={()=>go(i,which==='Labs'?1:0)}>{which==='Labs'?<FlaskConical/>:<BookOpen/>}<span><b>{name}</b><small>{desc}</small></span>{(which==='Labs'?labs:done).includes(i)?<Check className="green"/>:<ChevronRight/>}</button>):<p>{which==='Bookmarks'&&!marks.length?'Bookmark a lesson to save it here.':'No matches. Try another term.'}</p>}
 const navs=[['Course',BookOpen],['Labs',FlaskConical],['Simulator',Network],['Reference',Library]]
 return <>
@@ -59,11 +84,11 @@ return <>
 <aside className={drawer?'drawer':''}><div className="side"><div className="mobileNav">{navs.map(([p,I])=><button key={p} onClick={()=>nav(p)}><I/>{p}</button>)}</div>
 <div className="pro">{progress}</div><h4>Course modules</h4>
 {modules.map((module,j)=>{let Icon=icons[j];return <div className="module" key={module}><button aria-expanded={open===j} className={open===j?'opened':''} onClick={()=>toggle(open===j?-1:j)}><Icon/>{module}<ChevronDown/></button>
-{open===j&&<div className="subs">{data.slice(j*3,j*3+3).map(([title],k)=>{let i=j*3+k;return <button key={title} className={page==='Course'&&id===i?'current':''} onClick={()=>go(i)}>{done.includes(i)?<Check className="green"/>:<i/>}{title}</button>})}</div>}</div>})}
+{open===j&&<div className="subs">{order.slice(j*3,j*3+3).map(i=>{let title=data[i][0];return <button key={title} className={page==='Course'&&id===i?'current':''} onClick={()=>go(i)}>{done.includes(i)?<Check className="green"/>:<i/>}{title}</button>})}</div>}</div>})}
 <button className="marked" onClick={()=>nav('Bookmarks')}><BookMarked/>Bookmarks{marks.length>0&&' ('+marks.length+')'}</button>
 </div></aside>
 <main key={page+id}>{page==='Simulator'?<FactoryLab/>:page==='Course'?<>
-<div className="meta"><b>Module {pad(m+1)}</b><span>/</span>Lesson {pad(id%3+1)}<div/><Clock3/>{[8,10,8,15,10,12,15,10,10,18,15,10,12,15,10,12,12,12,10,15,10,20,20,15][id]} min<button className={marks.includes(id)?'orange':''} title={marks.includes(id)?'Remove bookmark':'Bookmark lesson'} onClick={()=>update({marks:marks.includes(id)?marks.filter(i=>i!==id):[...marks,id]})}><Bookmark fill={marks.includes(id)?'currentColor':'none'}/></button></div>
+<div className="meta"><b>Module {pad(m+1)}</b><span>/</span>Lesson {pad(id%3+1)}<div/><Clock3/>{[8,10,8,15,10,12,15,10,10,18,15,10,12,15,10,12,12,12,10,15,10,20,20,15,12,15,18,15,12,10][id]} min<button className={marks.includes(id)?'orange':''} title={marks.includes(id)?'Remove bookmark':'Bookmark lesson'} onClick={()=>update({marks:marks.includes(id)?marks.filter(i=>i!==id):[...marks,id]})}><Bookmark fill={marks.includes(id)?'currentColor':'none'}/></button></div>
 <h1>{q[0]}</h1><p className="lead">{q[1]}</p>
 {id===0&&<Topology pass={pass} complete={labs.includes(0)}/>}
 {id===3&&<Stack/>}
@@ -71,8 +96,8 @@ return <>
 <article key={tab}>{tab===0?<><h2>{q[2]}</h2><p>{q[3]}</p><h3>{id===0?'The packet journey':'In practice'}</h3><p>{q[4]}</p><button className="primary" onClick={()=>setTab(1)}><Terminal/>Start lab</button></>:tab===1?<Lab id={id} pass={pass}/>:<Quiz id={id} pass={quizPass}/>}
 {tab===1&&labs.includes(id)&&<><Feedback ok>Lab completed</Feedback><button className="primary" onClick={()=>setTab(2)}>Take quiz</button></>}
 {tab===2&&solved.includes(id)&&!labs.includes(id)&&<div><button className="soft" onClick={()=>setTab(1)}>Complete lab to finish lesson</button></div>}
-{done.includes(id)&&<div className="finish"><Feedback ok>{done.length===24?'Course completed! Continue with supervised hardware practice.':'Lesson completed'}</Feedback><button className="primary" onClick={()=>id<23?go(id+1):done.length<24?go(data.findIndex((_,i)=>!done.includes(i))):nav('Labs')}>{id<23?'Next lesson':done.length<24?'Continue course':'Review labs'}</button></div>}
-</article></>:<><h1>{page}</h1><p>{page==='Labs'?'Practice any of the 24 guided tasks.':page==='Reference'?'Select a term to open its lesson. Port numbers are common defaults.':'Your saved lessons.'}</p><input className="filter" placeholder={'Search '+page.toLowerCase()} value={query} onChange={e=>type(e.target.value)}/>{results(page)}</>}</main>
+{done.includes(id)&&<div className="finish"><Feedback ok>{done.length===data.length?'Course completed! Continue with supervised hardware practice.':'Lesson completed'}</Feedback><button className="primary" onClick={()=>id!==order.at(-1)?go(order[order.indexOf(id)+1]):done.length<data.length?go(order.find(i=>!done.includes(i))):nav('Labs')}>{id!==order.at(-1)?'Next lesson':done.length<data.length?'Continue course':'Review labs'}</button></div>}
+</article></>:<><h1>{page}</h1><p>{page==='Labs'?'Practice any of the '+data.length+' guided tasks.':page==='Reference'?'Select a term to open its lesson. Port numbers are common defaults.':'Your saved lessons.'}</p><input className="filter" placeholder={'Search '+page.toLowerCase()} value={query} onChange={e=>type(e.target.value)}/>{results(page)}</>}</main>
 </div>
 {search&&<div className="overlay" onClick={()=>find(false)}><section role="dialog" aria-label="Search lessons" onClick={e=>e.stopPropagation()}><div className="searchrow"><Search/><input autoFocus placeholder="Search lessons or modules" value={query} onChange={e=>type(e.target.value)}/><button title="Close search" onClick={()=>find(false)}><X/></button></div>{results('Course')}</section></div>}
 </>}

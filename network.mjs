@@ -1,19 +1,30 @@
 // An isolated logical model. No traffic ever leaves this browser.
-export const services=['ICMP echo','OPC UA · TCP 4840','Modbus · TCP 502','HTTPS · TCP 443','MQTT · TCP 8883']
-export const types=['PLC','HMI','Switch','Firewall','SCADA','MES','Relay','PC','Router']
+export const services=['ICMP echo','OPC UA · TCP 4840','Modbus · TCP 502','HTTPS · TCP 443','MQTT · TCP 8883','RTSP · TCP 554']
+export const types=['PLC','HMI','Switch','Firewall','SCADA','MES','Relay','PC','Router','Camera']
 export const gateway=d=>['Router','Firewall'].includes(d?.type)
 export const host=d=>d && !gateway(d) && d.type!=='Switch'
-export const vlans=t=>({PLC:20,HMI:20,SCADA:30,Relay:40,MES:50,PC:20}[t])
+export const vlans=t=>({PLC:20,HMI:20,SCADA:30,Relay:40,MES:50,PC:20,Camera:60}[t])
 export const point=(type,id,x,y,n=1)=>{
- let v=vlans(type),i=({PLC:10,HMI:30,SCADA:12,Relay:15,MES:20,PC:50}[type]||0)+n-1
- return {type,id,x,y,name:type+(n>1?'-'+n:''),up:true,...(v?{ip:'10.7.'+v+'.'+i,gw:'10.7.'+v+'.1',services:({PLC:[0,1,2],Relay:[0,3,4],SCADA:[0,1],MES:[0,3]}[type]||[0])}:type==='Switch'?{}:{interfaces:[20,30,40,50].map(v=>({v:String(v),ip:'10.7.'+v+'.1'})),rules:[]})}
+ let v=vlans(type),i=({PLC:10,HMI:30,SCADA:12,Relay:15,MES:20,PC:50,Camera:10}[type]||0)+n-1
+ return {type,id,x,y,name:type+(n>1?'-'+n:''),up:true,...(v?{ip:'10.7.'+v+'.'+i,gw:'10.7.'+v+'.1',services:({Camera:[0,5],PLC:[0,1,2],Relay:[0,3,4],SCADA:[0,1],MES:[0,3]}[type]||[0])}:type==='Switch'?{}:{interfaces:[20,30,40,50,60].map(v=>({v:String(v),ip:'10.7.'+v+'.1'})),rules:[]})}
 }
 export function cable(a,b,links){
  let endpoint=host(a)?a:host(b)?b:null
  function port(d){let i=1;while(links.some(l=>l.ports[d.id]===i))i++;return i}
- return {a:a.id,b:b.id,ports:{[a.id]:port(a),[b.id]:port(b)},up:true,mode:endpoint?'Access':'Trunk',v:endpoint?String(vlans(endpoint.type)):'20,30,40,50'}
+ return {a:a.id,b:b.id,ports:{[a.id]:port(a),[b.id]:port(b)},up:true,mode:endpoint?'Access':'Trunk',v:endpoint?String(vlans(endpoint.type)):'20,30,40,50,60'}
 }
 export function sample(fault=''){
+ if(fault==='camera'){
+  const nodes=[point('Camera',1,92,245),point('Switch',2,327,245),point('Firewall',3,570,245),point('PC',4,805,245)]
+  // A single switch carries both VLANs on a shared firewall trunk.
+  nodes[1].x=450;nodes[1].y=162;nodes[2].x=450;nodes[2].y=390
+  nodes[3].name='Viewer'
+  nodes[2].rules=[{from:4,to:1,s:5}]
+  const links=[]
+  for(const n of [nodes[0],nodes[2],nodes[3]])links.push(cable(n,nodes[1],links))
+  links[1].v='20,60'
+  return {nodes,links}
+ }
  let nodes=[point('PLC',1,87,125),point('HMI',2,87,363),point('Switch',3,266,245),point('Firewall',4,450,245),point('Switch',5,634,245,2),point('SCADA',6,813,83),point('Relay',7,813,245),point('MES',8,813,407)]
  nodes[2].name='Cell SW';nodes[4].name='Plant SW'
  nodes[3].rules=[{from:6,to:1,s:1},{from:6,to:7,s:3},{from:8,to:7,s:3}]
@@ -94,5 +105,6 @@ export function testFlow({nodes,links},from,to,s){
   err=segment(r.id,to,pair[1]);if(err)return err
  }
  if(!b.services.includes(s))return fail(b.name+' is reachable but '+services[s]+' is disabled. Check the destination service.',b.id)
+ if(s===5)steps.push('RTSP control verified. Use the RTSP & RTP lesson to test negotiated media delivery.')
  return {ok:true,msg:b.name+' responded to '+services[s]+'.',path,steps}
 }
